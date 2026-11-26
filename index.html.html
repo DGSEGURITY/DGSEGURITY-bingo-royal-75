@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BINGO ROYAL 75 — Sala VIP en Vivo</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --accent: #f59e0b;
+      --gold-light: #fde68a;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --bg: #090d16;
+      --card: #131c2e;
+      --card-border: #26344f;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    /* Brand Header */
+    .brand-header {
+      text-align: center;
+      margin: 6px 0 18px;
+    }
+    .brand-badge {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--gold-light);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 2.15rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #ffffff 0%, #fde68a 50%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .container { width: 100%; max-width: 1140px; }
+
+    /* Lobby */
+    .lobby-box {
+      max-width: 520px;
+      margin: 12px auto 30px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      padding: 24px;
+      border-radius: 18px;
+      box-shadow: 0 16px 35px rgba(0,0,0,0.55);
+    }
+    .section-subtitle {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin: 14px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #26344f;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .form-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .form-row, .form-row-3 { grid-template-columns: 1fr; }
+    }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; margin-bottom: 5px; font-size: 0.85rem; color: var(--muted); }
+    input, select, button {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      font-size: 0.96rem;
+    }
+    input, select { background: #0b1120; color: white; }
+    button {
+      background: var(--primary);
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+    }
+    button:hover { background: var(--primary-dark); }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-success { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .btn-success:hover { background: #15803d; }
+    .btn-accent { background: var(--accent); color: #0f172a; }
+    .btn-accent:hover { background: #d97706; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .btn-secondary:hover { background: #475569; }
+    .btn-logout {
+      background: var(--danger);
+      width: auto;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+    }
+    .btn-logout:hover { background: #b91c1c; }
+    .divider {
+      text-align: center;
+      margin: 18px 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* Diagnóstico en Lobby */
+    .diagnostic-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #0b1120;
+      border: 1px solid #334155;
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+    .diagnostic-box.warn {
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+    .diagnostic-box.error {
+      border-color: rgba(248, 113, 113, 0.65);
+      color: #fecaca;
+    }
+    .diagnostic-tips {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      padding: 14px 18px;
+      border-radius: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .room-badge {
+      background: #0b1120;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 1.15rem;
+      letter-spacing: 2px;
+      color: var(--accent);
+      border: 1px dashed var(--accent);
+      cursor: pointer;
+    }
+    .status-pill {
+      font-size: 0.84rem;
+      padding: 6px 12px;
+      border-radius: 99px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+
+    /* Aviso de Inicio de Siguiente Partido */
+    .match-start-banner {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.92), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(253, 230, 138, 0.65);
+      color: #ffffff;
+      padding: 13px 18px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.25);
+      animation: pop 0.28s ease;
+    }
+    .match-start-text {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .match-start-close {
+      width: auto;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* Info Premio, Valor, Cartones y Pote Acumulado */
+    .economy-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 900px) {
+      .economy-bar { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .economy-bar { grid-template-columns: 1fr; }
+    }
+    .info-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .info-card .label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+    .info-card .value {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+    .info-card.prize .value { color: #4ade80; }
+    .info-card.pot .value { color: #fde047; }
+    .info-card.pool .value { color: #60a5fa; }
+
+    .host-pm-banner {
+      background: var(--card);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .pm-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .pm-btn {
+      width: auto;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+    .pm-details {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.88rem;
+      align-items: center;
+    }
+    .pm-chip {
+      background: #0b1120;
+      border: 1px solid #334155;
+      padding: 5px 10px;
+      border-radius: 8px;
+      color: var(--gold-light);
+    }
+
+    /* Layout Juego */
+    .game-grid {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 820px) {
+      .game-grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      padding: 18px;
+      border-radius: 14px;
+    }
+    .host-series-box {
+      background: #0b1120;
+      border: 1px solid #26344f;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    /* Bolilla Actual */
+    .current-ball {
+      width: 112px;
+      height: 112px;
+      margin: 10px auto;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1);
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.25);
+      border: 6px solid var(--accent);
+    }
+    .current-ball .letter { font-size: 1.2rem; color: var(--danger); line-height: 1; }
+    .current-ball .num { font-size: 2.5rem; line-height: 1.1; }
+
+    /* Tablero 1-75 */
+    .master-board {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin-top: 14px;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+    .master-header {
+      font-weight: bold;
+      background: var(--primary);
+      padding: 4px;
+      border-radius: 4px;
+    }
+    .master-cell {
+      background: #0b1120;
+      padding: 4px 2px;
+      border-radius: 4px;
+      color: #64748b;
+    }
+    .master-cell.called {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: bold;
+    }
+
+    /* Cartones */
+    .cards-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .cards-toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cards-toolbar button { width: auto; padding: 8px 12px; font-size: 0.88rem; }
+    .card-pick-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: #0b1120;
+      border: 1px solid #26344f;
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+    .card-pick-row select {
+      width: auto;
+      min-width: 195px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+    }
+    .card-pick-row button {
+      padding: 7px 12px;
+      font-size: 0.85rem;
+    }
+    .cards-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .bingo-card {
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.35);
+      border: 3px solid transparent;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .bingo-card.highlighted {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), 0 10px 20px rgba(0,0,0,0.35);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-weight: bold;
+      font-size: 0.9rem;
+    }
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+    .col-letter {
+      background: var(--primary);
+      color: white;
+      font-weight: 900;
+      padding: 6px 0;
+      border-radius: 6px;
+    }
+    .cell {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e2e8f0;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 1.1rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .cell.marked {
+      background: var(--danger);
+      color: white;
+    }
+    .cell.free {
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 0.75rem;
+    }
+    .btn-bingo {
+      margin-top: 10px;
+      background: var(--success);
+      padding: 10px;
+      font-size: 1rem;
+    }
+    .hidden { display: none !important; }
+
+    /* Banner ganador */
+    .winner-banner {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      padding: 16px 18px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      font-weight: bold;
+      animation: pop 0.3s ease;
+    }
+    .winner-title {
+      font-size: 1.18rem;
+      text-align: center;
+    }
+    .winner-pm-box {
+      margin-top: 10px;
+      background: rgba(9, 13, 22, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+    }
+    @keyframes pop {
+      0% { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
+
+    /* Historial de Rondas */
+    .history-panel {
+      margin-top: 18px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .history-header h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: var(--gold-light);
+    }
+    .history-table-wrap {
+      overflow-x: auto;
+    }
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+    .history-table th {
+      color: var(--muted);
+      font-weight: 700;
+      padding: 8px 10px;
+      border-bottom: 1px solid #26344f;
+      white-space: nowrap;
+    }
+    .history-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(38, 52, 79, 0.5);
+      vertical-align: middle;
+    }
+    .history-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #0b1120;
+      border: 1px solid #334155;
+      font-size: 0.8rem;
+      color: var(--accent);
+    }
+    .history-empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 14px 0 4px;
+    }
+
+    /* Modal Pago Móvil del Ganador */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.65);
+    }
+    .modal-card h3 {
+      margin: 0 0 6px;
+      color: var(--gold-light);
+    }
+    .modal-card p {
+      margin: 0 0 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="brand-header">
+    <div class="brand-badge">👑 Sala VIP Multijugador</div>
+    <h1 class="brand-title">BINGO ROYAL 75</h1>
+    <p class="brand-subtitle">Cartones únicos en vivo • Sorteo instantáneo con voz</p>
+  </header>
+
+  <!-- PANTALLA INICIAL -->
+  <div id="lobby" class="lobby-box">
+    <div class="form-group">
+      <label>Tu Nombre</label>
+      <input type="text" id="playerName" placeholder="Ej. Carlos" maxlength="18">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Modalidad Inicial</label>
+        <select id="gameMode">
+          <option value="line">📏 Línea</option>
+          <option value="corners">📐 4 Esquinas</option>
+          <option value="full">⬛ Cartón Lleno</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Total de Cartones en Sala</label>
+        <input type="number" id="totalCardsInput" value="50" min="6" max="200" step="1">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Premio de la Ronda</label>
+        <input type="text" id="prizeInput" placeholder="Ej. $50 / Combo" maxlength="30">
+      </div>
+      <div class="form-group">
+        <label>Valor del Cartón</label>
+        <input type="text" id="ticketPriceInput" placeholder="Ej. $2" maxlength="20">
+      </div>
+    </div>
+
+    <div class="section-subtitle">📱 Pago Móvil del Anfitrión (visible solo al entrar a la sala)</div>
+    <div class="form-row-3">
+      <div class="form-group">
+        <label>Banco</label>
+        <input type="text" id="hostPmBank" placeholder="Ej. Banesco / 0134" maxlength="25">
+      </div>
+      <div class="form-group">
+        <label>Teléfono</label>
+        <input type="tel" id="hostPmPhone" placeholder="0414-0000000" maxlength="20">
+      </div>
+      <div class="form-group">
+        <label>Cédula / RIF</label>
+        <input type="text" id="hostPmId" placeholder="V-12345678" maxlength="18">
+      </div>
+    </div>
+
+    <button class="btn-success" id="createRoomBtn" onclick="createRoom()">🎙️ Crear Sala Royal (Anfitrión)</button>
+
+    <div class="divider">— O ÚNETE A UNA SALA EXISTENTE —</div>
+
+    <div class="form-group">
+      <label>Código de Sala (8 caracteres)</label>
+      <input type="text" id="roomCodeInput" placeholder="Ej. A7B9K4M2" maxlength="8" style="text-transform:uppercase;">
+    </div>
+    <button id="joinRoomBtn" onclick="joinRoom()">🎟️ Entrar a la Sala</button>
+
+    <div id="diagnosticBox" class="diagnostic-box hidden"></div>
+  </div>
+
+  <!-- PANTALLA DE JUEGO -->
+  <div id="gameScreen" class="container hidden">
+    <div id="matchStartBanner" class="match-start-banner hidden">
+      <div class="match-start-text" id="matchStartText"></div>
+      <button type="button" class="match-start-close" onclick="dismissMatchBanner()">Entendido</button>
+    </div>
+
+    <div id="winnerBanner" class="winner-banner hidden">
+      <div class="winner-title" id="winnerTitleText"></div>
+      <div class="winner-pm-box hidden" id="winnerPmDetails"></div>
+    </div>
+
+    <div class="top-bar">
+      <div>
+        <span style="color:var(--muted); font-size:0.85rem;">SALA:</span>
+        <span id="displayRoomCode" class="room-badge" onclick="copyCode()" title="Clic para copiar">--------</span>
+      </div>
+      <div class="top-actions">
+        <span class="status-pill" id="roundPill">Partido #1</span>
+        <span class="status-pill" id="modeBadge">Modo: Línea</span>
+        <span class="status-pill" id="playersCount">👥 1 conectado</span>
+        <span class="status-pill" id="voiceToggle" style="cursor:pointer;" onclick="toggleVoice()">🔊 Voz: ON</span>
+        <button class="btn-logout" onclick="logoutSession()">🚪 Cerrar sesión</button>
+      </div>
+    </div>
+
+    <div class="economy-bar">
+      <div class="info-card prize">
+        <div class="label">🏆 Premio de la Ronda</div>
+        <div class="value" id="displayPrize">Por definir</div>
+      </div>
+      <div class="info-card pot">
+        <div class="label">💰 Pote Acumulado</div>
+        <div class="value" id="displayPot">$0</div>
+      </div>
+      <div class="info-card">
+        <div class="label">🎟️ Valor del Cartón</div>
+        <div class="value" id="displayTicketPrice">Gratis</div>
+      </div>
+      <div class="info-card pool">
+        <div class="label">📦 Cartones en Juego</div>
+        <div class="value" id="displayPoolStatus">0 / 50</div>
+      </div>
+    </div>
+
+    <div id="hostPmBanner" class="host-pm-banner hidden"></div>
+
+    <div class="game-grid">
+      <!-- PANEL TÓMBOLA -->
+      <div class="panel">
+        <div style="text-align:center; color:var(--muted); font-size:0.9rem;">ÚLTIMA BOLILLA</div>
+        <div class="current-ball">
+          <span class="letter" id="ballLetter">-</span>
+          <span class="num" id="ballNumber">--</span>
+        </div>
+        <div style="text-align:center; font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
+          Salidas: <strong id="calledCount">0</strong> / 75
+        </div>
+
+        <!-- Controles exclusivos del Anfitrión -->
+        <div id="hostControls" class="hidden">
+          <div class="host-series-box">
+            <label for="hostSeriesSelect" style="font-size:0.78rem; color:var(--gold-light); margin-bottom:4px;">
+              🎯 Serie de partidos (Anfitrión):
+            </label>
+            <select id="hostSeriesSelect" onchange="changeSeriesTarget(this.value)" style="padding:7px 9px; font-size:0.88rem; margin-bottom:8px;">
+              <option value="0">Partida libre (sin serie)</option>
+              <option value="5">Serie de 5 partidos</option>
+              <option value="6">Serie de 6 partidos</option>
+            </select>
+
+            <label for="hostPotStepInput" style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">
+              Aporte al pote acumulado por partido ($):
+            </label>
+            <input type="number" id="hostPotStepInput" value="5" min="0" max="10000" step="1" onchange="updatePotStep(this.value)" style="padding:7px 9px; font-size:0.88rem;">
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <label for="hostModeSelect" style="font-size:0.8rem; color:var(--muted); margin-bottom:4px;">
+              Modalidad del partido:
+            </label>
+            <select id="hostModeSelect" onchange="changeGameMode(this.value)" style="padding:8px 10px; font-size:0.9rem;">
+              <option value="line">📏 Línea</option>
+              <option value="corners">📐 4 Esquinas</option>
+              <option value="full">⬛ Cartón Lleno</option>
+            </select>
+          </div>
+          <button class="btn-accent" id="drawBtn" onclick="drawNumber()">🎲 Sacar Bolilla</button>
+          <button style="margin-top:8px; background:#475569; font-size:0.85rem;" onclick="resetGame()">📢 Iniciar Siguiente Partido</button>
+        </div>
+
+        <div class="master-board" id="masterBoard"></div>
+      </div>
+
+      <!-- PANEL CARTONES -->
+      <div class="panel">
+        <div class="cards-toolbar">
+          <div class="cards-toolbar-row">
+            <div>
+              <strong>Mis Cartones (<span id="cardQty">0</span>/6):</strong>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button onclick="removeLastCard()">➖ Quitar</button>
+              <button onclick="requestNextAvailableCard()">➕ Pedir Cartón</button>
+              <button id="autoMarkBtn" style="background:#475569;" onclick="toggleAutoMark()">🤖 Auto-marcar: OFF</button>
+            </div>
+          </div>
+
+          <div class="card-pick-row">
+            <label for="cardCatalogSelect" style="margin:0; font-size:0.85rem; color:var(--text);">Elegir cartón específico:</label>
+            <select id="cardCatalogSelect"></select>
+            <button type="button" class="btn-accent" onclick="requestSelectedCatalogCard()">✅ Tomar cartón</button>
+            <span id="cardAssignMsg" style="font-size:0.8rem; color:#fbbf24;"></span>
+          </div>
+        </div>
+        <div class="cards-container" id="cardsContainer"></div>
+      </div>
+    </div>
+
+    <!-- HISTORIAL DE RONDAS GANADAS -->
+    <div class="history-panel">
+      <div class="history-header">
+        <h3>🏅 Historial de Partidos Ganados (<span id="historyCount">0</span>)</h3>
+        <span style="font-size:0.8rem; color:var(--muted);">Registro de ganadores de esta sesión</span>
+      </div>
+      <div class="history-table-wrap">
+        <table class="history-table" id="historyTable">
+          <thead>
+            <tr>
+              <th>Partido</th>
+              <th>Ganador</th>
+              <th>Cartón</th>
+              <th>Modalidad</th>
+              <th>Premio</th>
+              <th>Hora</th>
+              <th id="historyPmColHeader" class="hidden">Pago Móvil (Anfitrión)</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+      <div id="historyEmptyMsg" class="history-empty">Aún no hay partidos ganados en esta partida.</div>
+    </div>
+  </div>
+
+  <!-- MODAL PAGO MÓVIL DEL GANADOR -->
+  <div id="winnerPmModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>🏆 ¡Jugada Válida! Datos de Pago Móvil</h3>
+      <p>Ingresa tus datos de Pago Móvil para que el anfitrión pueda enviarte el premio:</p>
+
+      <div class="form-group">
+        <label>Banco</label>
+        <input type="text" id="winnerPmBank" placeholder="Ej. Mercantil / 0105" maxlength="25">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Teléfono</label>
+          <input type="tel" id="winnerPmPhone" placeholder="0412-0000000" maxlength="20">
+        </div>
+        <div class="form-group">
+          <label>Cédula / RIF</label>
+          <input type="text" id="winnerPmId" placeholder="V-12345678" maxlength="18">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" style="background:#475569;" onclick="closeWinnerPmModal()">Cancelar</button>
+        <button type="button" class="btn-success" onclick="submitWinnerBingo()">✅ Confirmar ¡BINGO!</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LETTERS = ['B', 'I', 'N', 'G', 'O'];
+    const MODE_NAMES = { line: 'Línea', corners: '4 Esquinas', full: 'Cartón Lleno' };
+    const ROOM_CODE_LENGTH = 8;
+    const MAX_CARDS_PER_PLAYER = 6;
+    const RATE_LIMIT_WINDOW_MS = 10000;
+    const MAX_CARD_REQUESTS_PER_WINDOW = 10;
+    const CLAIM_COOLDOWN_MS = 2500;
+    const CONNECTION_TIMEOUT_MS = 6000;
+
+    let totalCards = 50;
+    let peer = null;
+    let isHost = false;
+    let hostConn = null;
+    let clientConns = [];
+    let myPeerId = '';
+    let myName = '';
+    let roomCode = '';
+    let gameMode = 'line';
+    let currentRound = 1;
+    let seriesTarget = 0;
+    let potStepAmount = 5;
+    let accumulatedPot = 0;
+    let matchBannerTimer = null;
+    let connectTimeoutTimer = null;
+    let prizeText = 'Por definir';
+    let ticketPriceText = 'Gratis';
+    let hostPaymentInfo = { bank: '', phone: '', idNumber: '' };
+    let pmRevealed = false;
+    let pmAutoHideTimer = null;
+    let calledNumbers = [];
+    let cardCatalog = {};
+    let cardAssignments = {};
+    let myCards = [];
+    let selectedCardNum = null;
+    let pendingBingoCard = null;
+    let roundWinnerDeclared = false;
+    let roundHistory = [];
+    let hostPrivatePmLog = {};
+    let autoMark = false;
+    let voiceEnabled = true;
+    const peerRateTracker = {};
+
+    function sanitizeText(str, maxLen = 40) {
+      return String(str || '').trim().slice(0, maxLen);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatMoney(amount) {
+      const num = Number(amount) || 0;
+      return `$${num.toLocaleString()}`;
+    }
+
+    function clearConnectTimeout() {
+      if (connectTimeoutTimer) {
+        clearTimeout(connectTimeoutTimer);
+        connectTimeoutTimer = null;
+      }
+    }
+
+    function setLobbyButtonsBusy(busy) {
+      const createBtn = document.getElementById('createRoomBtn');
+      const joinBtn = document.getElementById('joinRoomBtn');
+      if (createBtn) createBtn.disabled = busy;
+      if (joinBtn) joinBtn.disabled = busy;
+    }
+
+    function showDiagnostic(severity, title, detail, showTips = false, allowRetry = false) {
+      const box = document.getElementById('diagnosticBox');
+      if (!box) return;
+      box.className = `diagnostic-box ${severity}`;
+
+      let html = `<div><strong>${escapeHtml(title)}</strong></div>`;
+      if (detail) {
+        html += `<div style="margin-top:4px;">${escapeHtml(detail)}</div>`;
+      }
+      if (showTips) {
+        html += `
+          <ul class="diagnostic-tips">
+            <li>Revisa si un bloqueador de anuncios, VPN o firewall bloquea WebSockets / PeerJS.</li>
+            <li>Si abriste el archivo como <code>file:///</code>, prueba abrirlo mediante un servidor local (por ejemplo <code>localhost</code>).</li>
+            <li>Abre la consola del navegador (<code>F12</code>) para ver si hay algún error de red adicional.</li>
+          </ul>
+        `;
+      }
+      if (allowRetry) {
+        html += `<button type="button" class="btn-secondary pm-btn" style="margin-top:10px;" onclick="resetLobbyDiagnostic()">🔄 Reintentar</button>`;
+      }
+
+      box.innerHTML = html;
+      box.classList.remove('hidden');
+    }
+
+    function hideDiagnostic() {
+      const box = document.getElementById('diagnosticBox');
+      if (box) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+      }
+    }
+
+    function resetLobbyDiagnostic() {
+      clearConnectTimeout();
+      if (peer) {
+        try { peer.destroy(); } catch (e) {}
+        peer = null;
+      }
+      setLobbyButtonsBusy(false);
+      hideDiagnostic();
+    }
+
+    function describePeerError(err) {
+      const type = err && err.type ? String(err.type) : 'desconocido';
+      const map = {
+        'browser-incompatible': 'Tu navegador no soporta WebRTC/PeerJS.',
+        'disconnected': 'Se perdió la conexión con el servidor de señalización.',
+        'invalid-id': 'El identificador generado para la sala no es válido.',
+        'invalid-key': 'La clave del servicio PeerJS no es válida.',
+        'network': 'No se pudo establecer conexión de red con el servidor de señalización.',
+        'peer-unavailable': 'No se encontró una sala activa con ese código.',
+        'server-error': 'El servidor público de PeerJS devolvió un error o no está disponible.',
+        'socket-error': 'Error de conexión de socket hacia PeerJS.',
+        'socket-closed': 'El socket de señalización se cerró antes de completar la apertura.',
+        'ssl-unavailable': 'Se requiere conexión segura (HTTPS o localhost) para usar WebRTC.',
+        'unavailable-id': 'Ese código de sala ya está en uso.'
+      };
+      return {
+        type,
+        friendly: map[type] || `Error de comunicación PeerJS (${type}).`
+      };
+    }
+
+    function getLetter(num) {
+      if (num <= 15) return 'B';
+      if (num <= 30) return 'I';
+      if (num <= 45) return 'N';
+      if (num <= 60) return 'G';
+      return 'O';
+    }
+
+    function getCurrentTimeLabel() {
+      const now = new Date();
+      return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function speak(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'es-ES';
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById('voiceToggle').textContent = voiceEnabled ? '🔊 Voz: ON' : '🔇 Voz: OFF';
+    }
+
+    function toggleAutoMark() {
+      autoMark = !autoMark;
+      const btn = document.getElementById('autoMarkBtn');
+      btn.textContent = autoMark ? '🤖 Auto-marcar: ON' : '🤖 Auto-marcar: OFF';
+      btn.style.background = autoMark ? 'var(--success)' : '#475569';
+      if (autoMark) syncAutoMark();
+    }
+
+    function generateRoomId() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const bytes = new Uint8Array(ROOM_CODE_LENGTH);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < ROOM_CODE_LENGTH; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      let id = '';
+      for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
+        id += chars[bytes[i] % chars.length];
+      }
+      return id;
+    }
+
+    function generateCardRows() {
+      const grid = [];
+      for (let col = 0; col < 5; col++) {
+        const min = col * 15 + 1;
+        const pool = Array.from({ length: 15 }, (_, i) => min + i);
+        pool.sort(() => Math.random() - 0.5);
+        grid.push(pool.slice(0, 5));
+      }
+      const rows = [];
+      for (let r = 0; r < 5; r++) {
+        const row = [];
+        for (let c = 0; c < 5; c++) {
+          if (r === 2 && c === 2) {
+            row.push({ val: 'FREE', marked: true, free: true });
+          } else {
+            row.push({ val: grid[c][r], marked: false, free: false });
+          }
+        }
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function initRoomCatalog() {
+      cardCatalog = {};
+      cardAssignments = {};
+      for (let n = 1; n <= totalCards; n++) {
+        cardCatalog[n] = generateCardRows();
+      }
+    }
+
+    function setCardAssignMessage(msg, isError = false) {
+      const el = document.getElementById('cardAssignMsg');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = isError ? '#f87171' : '#4ade80';
+    }
+
+    // AVISO DE INICIO DE PARTIDO
+    function showMatchStartBanner(customMessage, announceVoice = false) {
+      const banner = document.getElementById('matchStartBanner');
+      const textEl = document.getElementById('matchStartText');
+      if (!banner || !textEl) return;
+
+      const seriesLabel = seriesTarget > 0 ? ` de ${seriesTarget}` : '';
+      const modeLabel = MODE_NAMES[gameMode] || 'Línea';
+      const potLabel = seriesTarget > 0 ? ` • Pote acumulado: ${formatMoney(accumulatedPot)}` : '';
+      const msg = customMessage || `📢 ¡Atención! Inicia el Partido #${currentRound}${seriesLabel} — Modalidad: ${modeLabel}${potLabel}`;
+
+      textEl.textContent = msg;
+      banner.classList.remove('hidden');
+
+      if (matchBannerTimer) clearTimeout(matchBannerTimer);
+      matchBannerTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 9000);
+
+      if (announceVoice) {
+        speak(`Atención. Inicia el partido ${currentRound}${seriesTarget > 0 ? ` de ${seriesTarget}` : ''}. Modalidad ${modeLabel}`);
+      }
+    }
+
+    function dismissMatchBanner() {
+      if (matchBannerTimer) {
+        clearTimeout(matchBannerTimer);
+        matchBannerTimer = null;
+      }
+      document.getElementById('matchStartBanner').classList.add('hidden');
+    }
+
+    // PAGO MÓVIL ANFITRIÓN
+    function renderHostPaymentInfo() {
+      const banner = document.getElementById('hostPmBanner');
+      if (!banner || !roomCode) return;
+
+      const { bank, phone, idNumber } = hostPaymentInfo || {};
+      const hasAny = Boolean(bank || phone || idNumber);
+
+      if (!hasAny) {
+        banner.innerHTML = `
+          <div>
+            <strong style="font-size:0.9rem;">📱 Pago Móvil del Anfitrión:</strong>
+            <span style="font-size:0.84rem; color:var(--muted); margin-left:6px;">No configurado para esta sala.</span>
+          </div>
+        `;
+        banner.classList.remove('hidden');
+        return;
+      }
+
+      if (!pmRevealed) {
+        banner.innerHTML = `
+          <div>
+            <strong style="font-size:0.9rem;">📱 Pago Móvil del Anfitrión:</strong>
+            <span class="pm-chip" style="margin-left:8px;">🔒 Oculto hasta revelar</span>
+          </div>
+          <div class="pm-controls">
+            <button type="button" class="btn-accent pm-btn" onclick="revealHostPm()">👁️ Mostrar Pago Móvil</button>
+          </div>
+        `;
+      } else {
+        const chips = [];
+        if (bank) chips.push(`<span class="pm-chip">🏦 Banco: <strong>${escapeHtml(bank)}</strong></span>`);
+        if (phone) chips.push(`<span class="pm-chip">📞 Tel: <strong>${escapeHtml(phone)}</strong></span>`);
+        if (idNumber) chips.push(`<span class="pm-chip">🪪 CI/RIF: <strong>${escapeHtml(idNumber)}</strong></span>`);
+
+        banner.innerHTML = `
+          <div class="pm-details">
+            <strong style="font-size:0.9rem;">📱 Pago Móvil del Anfitrión:</strong>
+            ${chips.join('')}
+          </div>
+          <div class="pm-controls">
+            <button type="button" class="btn-secondary pm-btn" onclick="copyHostPm()">📋 Copiar</button>
+            <button type="button" class="btn-secondary pm-btn" onclick="hideHostPm()">🙈 Ocultar</button>
+          </div>
+        `;
+      }
+
+      banner.classList.remove('hidden');
+    }
+
+    function revealHostPm() {
+      pmRevealed = true;
+      renderHostPaymentInfo();
+      if (pmAutoHideTimer) clearTimeout(pmAutoHideTimer);
+      pmAutoHideTimer = setTimeout(() => {
+        if (pmRevealed) {
+          pmRevealed = false;
+          renderHostPaymentInfo();
+        }
+      }, 25000);
+    }
+
+    function hideHostPm() {
+      pmRevealed = false;
+      if (pmAutoHideTimer) {
+        clearTimeout(pmAutoHideTimer);
+        pmAutoHideTimer = null;
+      }
+      renderHostPaymentInfo();
+    }
+
+    function copyHostPm() {
+      const { bank, phone, idNumber } = hostPaymentInfo || {};
+      const lines = [
+        bank ? `Banco: ${bank}` : '',
+        phone ? `Teléfono: ${phone}` : '',
+        idNumber ? `Cédula/RIF: ${idNumber}` : ''
+      ].filter(Boolean).join(' | ');
+      if (lines && navigator.clipboard) {
+        navigator.clipboard.writeText(lines);
+        alert('Datos de Pago Móvil copiados.');
+      }
+    }
+
+    function copyWinnerPm(bank, phone, idNumber) {
+      const lines = [
+        bank ? `Banco: ${bank}` : '',
+        phone ? `Teléfono: ${phone}` : '',
+        idNumber ? `Cédula/RIF: ${idNumber}` : ''
+      ].filter(Boolean).join(' | ');
+      if (lines && navigator.clipboard) {
+        navigator.clipboard.writeText(lines);
+        alert('Datos de Pago Móvil del ganador copiados.');
+      }
+    }
+
+    // HISTORIAL DE RONDAS
+    function renderRoundHistory() {
+      const tbody = document.getElementById('historyTableBody');
+      const emptyMsg = document.getElementById('historyEmptyMsg');
+      const countEl = document.getElementById('historyCount');
+      const pmColHeader = document.getElementById('historyPmColHeader');
+
+      if (!tbody || !emptyMsg || !countEl) return;
+
+      countEl.textContent = roundHistory.length;
+      pmColHeader.classList.toggle('hidden', !isHost);
+      tbody.innerHTML = '';
+
+      if (roundHistory.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+
+      emptyMsg.classList.add('hidden');
+
+      roundHistory.slice().reverse().forEach(entry => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>#${entry.round}</strong></td>
+          <td>🏆 <strong>${escapeHtml(entry.winner)}</strong></td>
+          <td><span class="history-badge">Cartón #${entry.cardNum}</span></td>
+          <td>${escapeHtml(entry.modeLabel)}</td>
+          <td style="color:#4ade80; font-weight:700;">${escapeHtml(entry.prize)}</td>
+          <td style="color:var(--muted);">${escapeHtml(entry.time)}</td>
+        `;
+
+        if (isHost) {
+          const tdPm = document.createElement('td');
+          const pm = hostPrivatePmLog[entry.round];
+          if (pm && (pm.bank || pm.phone || pm.idNumber)) {
+            const summary = [pm.bank, pm.phone, pm.idNumber].filter(Boolean).join(' • ');
+            const span = document.createElement('span');
+            span.style.fontSize = '0.8rem';
+            span.style.color = 'var(--gold-light)';
+            span.style.marginRight = '8px';
+            span.textContent = summary;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-secondary pm-btn';
+            btn.textContent = '📋 Copiar PM';
+            btn.onclick = () => copyWinnerPm(pm.bank, pm.phone, pm.idNumber);
+
+            tdPm.appendChild(span);
+            tdPm.appendChild(btn);
+          } else {
+            tdPm.innerHTML = '<span style="color:var(--muted); font-size:0.8rem;">Sin datos</span>';
+          }
+          tr.appendChild(tdPm);
+        }
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // RATE LIMITING DEL LADO DEL ANFITRIÓN
+    function getPeerRateRecord(peerId) {
+      const now = Date.now();
+      if (!peerRateTracker[peerId]) {
+        peerRateTracker[peerId] = { cardRequests: [], lastClaimAt: 0 };
+      }
+      peerRateTracker[peerId].cardRequests = peerRateTracker[peerId].cardRequests.filter(
+        ts => now - ts < RATE_LIMIT_WINDOW_MS
+      );
+      return peerRateTracker[peerId];
+    }
+
+    function isCardRequestAllowed(peerId) {
+      const rec = getPeerRateRecord(peerId);
+      if (rec.cardRequests.length >= MAX_CARD_REQUESTS_PER_WINDOW) {
+        return false;
+      }
+      rec.cardRequests.push(Date.now());
+      return true;
+    }
+
+    function isClaimAllowed(peerId) {
+      const now = Date.now();
+      const rec = getPeerRateRecord(peerId);
+      if (now - rec.lastClaimAt < CLAIM_COOLDOWN_MS) {
+        return false;
+      }
+      rec.lastClaimAt = now;
+      return true;
+    }
+
+    function countCardsAssignedToPeer(peerId) {
+      return Object.values(cardAssignments).filter(a => a.peerId === peerId).length;
+    }
+
+    // CERRAR SESIÓN
+    function logoutSession() {
+      clearConnectTimeout();
+      if (hostConn) {
+        try { hostConn.close(); } catch (e) {}
+        hostConn = null;
+      }
+      clientConns.forEach(c => {
+        try { c.close(); } catch (e) {}
+      });
+      clientConns = [];
+      if (peer) {
+        try { peer.destroy(); } catch (e) {}
+        peer = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (pmAutoHideTimer) {
+        clearTimeout(pmAutoHideTimer);
+        pmAutoHideTimer = null;
+      }
+      if (matchBannerTimer) {
+        clearTimeout(matchBannerTimer);
+        matchBannerTimer = null;
+      }
+
+      isHost = false;
+      myPeerId = '';
+      roomCode = '';
+      currentRound = 1;
+      seriesTarget = 0;
+      potStepAmount = 5;
+      accumulatedPot = 0;
+      calledNumbers = [];
+      cardCatalog = {};
+      cardAssignments = {};
+      myCards = [];
+      selectedCardNum = null;
+      pendingBingoCard = null;
+      roundWinnerDeclared = false;
+      roundHistory = [];
+      hostPrivatePmLog = {};
+      hostPaymentInfo = { bank: '', phone: '', idNumber: '' };
+      pmRevealed = false;
+      Object.keys(peerRateTracker).forEach(k => delete peerRateTracker[k]);
+
+      closeWinnerPmModal();
+      setLobbyButtonsBusy(false);
+      hideDiagnostic();
+      document.getElementById('hostControls').classList.add('hidden');
+      document.getElementById('matchStartBanner').classList.add('hidden');
+      document.getElementById('hostPmBanner').classList.add('hidden');
+      document.getElementById('hostPmBanner').innerHTML = '';
+      document.getElementById('winnerBanner').classList.add('hidden');
+      document.getElementById('winnerPmDetails').classList.add('hidden');
+      document.getElementById('winnerPmDetails').innerHTML = '';
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('lobby').classList.remove('hidden');
+      document.getElementById('roomCodeInput').value = '';
+      setCardAssignMessage('');
+      updateLastBall(null, false);
+    }
+
+    // CREAR SALA (HOST)
+    function createRoom() {
+      if (typeof Peer === 'undefined') {
+        showDiagnostic(
+          'error',
+          'No se cargó la librería PeerJS',
+          'El script de PeerJS no respondió. Revisa tu conexión a internet o bloqueadores de scripts.',
+          true,
+          true
+        );
+        return;
+      }
+
+      resetLobbyDiagnostic();
+      myName = sanitizeText(document.getElementById('playerName').value, 18) || 'Anfitrión';
+      gameMode = document.getElementById('gameMode').value;
+      const parsedTotal = parseInt(document.getElementById('totalCardsInput').value, 10);
+      totalCards = Math.min(200, Math.max(6, isNaN(parsedTotal) ? 50 : parsedTotal));
+      prizeText = sanitizeText(document.getElementById('prizeInput').value, 30) || 'Por definir';
+      ticketPriceText = sanitizeText(document.getElementById('ticketPriceInput').value, 20) || 'Gratis';
+      hostPaymentInfo = {
+        bank: sanitizeText(document.getElementById('hostPmBank').value, 25),
+        phone: sanitizeText(document.getElementById('hostPmPhone').value, 20),
+        idNumber: sanitizeText(document.getElementById('hostPmId').value, 18)
+      };
+      roomCode = generateRoomId();
+      isHost = true;
+      currentRound = 1;
+      seriesTarget = 0;
+      potStepAmount = 5;
+      accumulatedPot = 0;
+      roundWinnerDeclared = false;
+      roundHistory = [];
+      hostPrivatePmLog = {};
+      pmRevealed = false;
+
+      setLobbyButtonsBusy(true);
+      showDiagnostic(
+        'warn',
+        `Creando sala ${roomCode}...`,
+        'Solicitando registro al servidor de señalización PeerJS...',
+        false,
+        false
+      );
+
+      connectTimeoutTimer = setTimeout(() => {
+        if (!myPeerId && !document.getElementById('gameScreen').classList.contains('hidden')) return;
+        if (!myPeerId) {
+          if (peer) {
+            try { peer.destroy(); } catch (e) {}
+            peer = null;
+          }
+          setLobbyButtonsBusy(false);
+          showDiagnostic(
+            'error',
+            'Tiempo de espera agotado al crear la sala',
+            'PeerJS no respondió en 6 segundos. Es probable que la red, un firewall, una VPN o un bloqueador impida la conexión.',
+            true,
+            true
+          );
+        }
+      }, CONNECTION_TIMEOUT_MS);
+
+      try {
+        peer = new Peer('BINGO-' + roomCode);
+      } catch (e) {
+        clearConnectTimeout();
+        setLobbyButtonsBusy(false);
+        showDiagnostic('error', 'No se pudo inicializar PeerJS', e.message || 'Error inesperado.', true, true);
+        return;
+      }
+
+      peer.on('open', (id) => {
+        clearConnectTimeout();
+        setLobbyButtonsBusy(false);
+        hideDiagnostic();
+        myPeerId = id;
+        initRoomCatalog();
+        startGameUI();
+        document.getElementById('hostControls').classList.remove('hidden');
+        document.getElementById('hostModeSelect').value = gameMode;
+        document.getElementById('hostSeriesSelect').value = String(seriesTarget);
+        document.getElementById('hostPotStepInput').value = String(potStepAmount);
+        requestNextAvailableCard();
+        showMatchStartBanner(null, false);
+      });
+
+      peer.on('connection', (conn) => {
+        clientConns.push(conn);
+        updatePlayersCount();
+
+        conn.on('open', () => {
+          conn.send({
+            type: 'STATE',
+            calledNumbers,
+            gameMode,
+            currentRound,
+            seriesTarget,
+            accumulatedPot,
+            totalCards,
+            prizeText,
+            ticketPriceText,
+            hostPaymentInfo,
+            cardCatalog,
+            cardAssignments,
+            roundWinnerDeclared,
+            roundHistory,
+            players: clientConns.length + 1
+          });
+          broadcast({ type: 'PLAYERS', count: clientConns.length + 1 });
+        });
+
+        conn.on('data', (data) => {
+          if (!data || typeof data !== 'object') return;
+          if (data.type === 'REQUEST_CARD') {
+            handleCardRequest(conn.peer, sanitizeText(data.playerName, 18) || 'Jugador', data.desiredCardNum);
+          } else if (data.type === 'RELEASE_CARD') {
+            handleReleaseCard(conn.peer, data.cardNum);
+          } else if (data.type === 'CLAIM_BINGO') {
+            handleClientBingoClaim(conn.peer, sanitizeText(data.player, 18) || 'Jugador', data.cardNum, data.winnerPm);
+          }
+        });
+
+        conn.on('close', () => {
+          releaseCardsByPeer(conn.peer);
+          delete peerRateTracker[conn.peer];
+          clientConns = clientConns.filter(c => c !== conn);
+          updatePlayersCount();
+          updateEconomyLabels();
+          broadcast({ type: 'PLAYERS', count: clientConns.length + 1 });
+          broadcast({ type: 'ASSIGNMENTS', cardAssignments });
+          renderCardCatalogDropdown();
+        });
+      });
+
+      peer.on('error', (err) => {
+        clearConnectTimeout();
+        setLobbyButtonsBusy(false);
+        const info = describePeerError(err);
+        showDiagnostic(
+          'error',
+          `No se pudo crear la sala (código: ${info.type})`,
+          info.friendly,
+          true,
+          true
+        );
+      });
+    }
+
+    // UNIRSE A SALA (CLIENTE)
+    function joinRoom() {
+      if (typeof Peer === 'undefined') {
+        showDiagnostic(
+          'error',
+          'No se cargó la librería PeerJS',
+          'El script de PeerJS no respondió. Revisa tu conexión a internet o bloqueadores de scripts.',
+          true,
+          true
+        );
+        return;
+      }
+
+      resetLobbyDiagnostic();
+      myName = sanitizeText(document.getElementById('playerName').value, 18) || 'Jugador';
+      roomCode = sanitizeText(document.getElementById('roomCodeInput').value, ROOM_CODE_LENGTH).toUpperCase();
+      if (!/^[A-Z0-9]{8}$/.test(roomCode)) {
+        showDiagnostic('error', 'Código inválido', 'Ingresa un código de sala válido de 8 caracteres.', false, false);
+        return;
+      }
+
+      isHost = false;
+      pmRevealed = false;
+      setLobbyButtonsBusy(true);
+      showDiagnostic('warn', `Conectando a la sala ${roomCode}...`, 'Estableciendo enlace P2P con el anfitrión...', false, false);
+
+      connectTimeoutTimer = setTimeout(() => {
+        if (document.getElementById('gameScreen').classList.contains('hidden')) {
+          if (peer) {
+            try { peer.destroy(); } catch (e) {}
+            peer = null;
+          }
+          setLobbyButtonsBusy(false);
+          showDiagnostic(
+            'error',
+            'No se pudo entrar a la sala',
+            'Se agotó el tiempo de espera. Verifica que el código sea correcto y que el anfitrión tenga la sala abierta.',
+            true,
+            true
+          );
+        }
+      }, CONNECTION_TIMEOUT_MS);
+
+      try {
+        peer = new Peer();
+      } catch (e) {
+        clearConnectTimeout();
+        setLobbyButtonsBusy(false);
+        showDiagnostic('error', 'Error al iniciar PeerJS', e.message || 'Error inesperado.', true, true);
+        return;
+      }
+
+      peer.on('open', (id) => {
+        myPeerId = id;
+        hostConn = peer.connect('BINGO-' + roomCode);
+
+        hostConn.on('open', () => {
+          clearConnectTimeout();
+          setLobbyButtonsBusy(false);
+          hideDiagnostic();
+          startGameUI();
+          hostConn.send({
+            type: 'REQUEST_CARD',
+            playerName: myName,
+            desiredCardNum: null
+          });
+        });
+
+        hostConn.on('data', (data) => {
+          if (!data || typeof data !== 'object') return;
+          if (data.type === 'STATE') {
+            calledNumbers = Array.isArray(data.calledNumbers) ? data.calledNumbers : [];
+            gameMode = data.gameMode || 'line';
+            currentRound = data.currentRound || 1;
+            seriesTarget = Number(data.seriesTarget) || 0;
+            accumulatedPot = Number(data.accumulatedPot) || 0;
+            totalCards = data.totalCards || 50;
+            prizeText = data.prizeText || 'Por definir';
+            ticketPriceText = data.ticketPriceText || 'Gratis';
+            hostPaymentInfo = data.hostPaymentInfo || { bank: '', phone: '', idNumber: '' };
+            cardCatalog = data.cardCatalog || {};
+            cardAssignments = data.cardAssignments || {};
+            roundWinnerDeclared = Boolean(data.roundWinnerDeclared);
+            roundHistory = Array.isArray(data.roundHistory) ? data.roundHistory : [];
+            updateRoundPill();
+            updateModeLabel();
+            updateEconomyLabels();
+            renderHostPaymentInfo();
+            renderCardCatalogDropdown();
+            renderRoundHistory();
+            document.getElementById('playersCount').textContent = `👥 ${data.players} conectados`;
+            renderMasterBoard();
+            if (calledNumbers.length) {
+              updateLastBall(calledNumbers[calledNumbers.length - 1], false);
+            }
+          } else if (data.type === 'MODE_CHANGE') {
+            gameMode = data.gameMode;
+            updateModeLabel();
+          } else if (data.type === 'SERIES_UPDATE') {
+            seriesTarget = Number(data.seriesTarget) || 0;
+            accumulatedPot = Number(data.accumulatedPot) || 0;
+            updateRoundPill();
+            updateEconomyLabels();
+          } else if (data.type === 'CARD_ASSIGNED') {
+            cardAssignments = data.cardAssignments;
+            updateEconomyLabels();
+            renderCardCatalogDropdown();
+            if (data.targetPeerId === myPeerId) {
+              assignLocalCard(data.cardNum, data.rows, data.message);
+            }
+          } else if (data.type === 'CARD_REJECTED') {
+            if (data.targetPeerId === myPeerId) {
+              setCardAssignMessage(data.message, true);
+            }
+          } else if (data.type === 'ASSIGNMENTS') {
+            cardAssignments = data.cardAssignments;
+            updateEconomyLabels();
+            renderCardCatalogDropdown();
+          } else if (data.type === 'NUMBER') {
+            calledNumbers = Array.isArray(data.calledNumbers) ? data.calledNumbers : [];
+            updateLastBall(data.number, true);
+            renderMasterBoard();
+            if (autoMark) syncAutoMark();
+          } else if (data.type === 'PLAYERS') {
+            document.getElementById('playersCount').textContent = `👥 ${data.count} conectados`;
+          } else if (data.type === 'WINNER') {
+            roundWinnerDeclared = true;
+            if (Array.isArray(data.roundHistory)) {
+              roundHistory = data.roundHistory;
+              renderRoundHistory();
+            }
+            showWinner(data.winner, data.cardNum, null);
+          } else if (data.type === 'RESET') {
+            calledNumbers = [];
+            roundWinnerDeclared = false;
+            if (data.currentRound) currentRound = data.currentRound;
+            if (typeof data.seriesTarget === 'number') seriesTarget = data.seriesTarget;
+            if (typeof data.accumulatedPot === 'number') accumulatedPot = data.accumulatedPot;
+            updateRoundPill();
+            updateEconomyLabels();
+            document.getElementById('winnerBanner').classList.add('hidden');
+            document.getElementById('winnerPmDetails').classList.add('hidden');
+            document.getElementById('winnerPmDetails').innerHTML = '';
+            updateLastBall(null, false);
+            renderMasterBoard();
+            clearAllCardsMarks();
+            showMatchStartBanner(data.noticeMessage, true);
+          }
+        });
+
+        hostConn.on('close', () => {
+          alert('La conexión con la sala se cerró.');
+          logoutSession();
+        });
+      });
+
+      peer.on('error', (err) => {
+        clearConnectTimeout();
+        setLobbyButtonsBusy(false);
+        const info = describePeerError(err);
+        showDiagnostic(
+          'error',
+          `No se pudo conectar (código: ${info.type})`,
+          info.friendly,
+          true,
+          true
+        );
+      });
+    }
+
+    function changeGameMode(newMode) {
+      if (!isHost || !['line', 'corners', 'full'].includes(newMode)) return;
+      gameMode = newMode;
+      updateModeLabel();
+      broadcast({ type: 'MODE_CHANGE', gameMode });
+    }
+
+    function changeSeriesTarget(val) {
+      if (!isHost) return;
+      const parsed = parseInt(val, 10);
+      seriesTarget = [0, 5, 6].includes(parsed) ? parsed : 0;
+      if (seriesTarget > 0 && accumulatedPot === 0) {
+        accumulatedPot = potStepAmount;
+      } else if (seriesTarget === 0) {
+        accumulatedPot = 0;
+      }
+      updateRoundPill();
+      updateEconomyLabels();
+      broadcast({ type: 'SERIES_UPDATE', seriesTarget, accumulatedPot });
+    }
+
+    function updatePotStep(val) {
+      if (!isHost) return;
+      const parsed = parseFloat(val);
+      potStepAmount = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+      if (seriesTarget > 0 && currentRound === 1 && !roundWinnerDeclared) {
+        accumulatedPot = potStepAmount;
+        updateEconomyLabels();
+        broadcast({ type: 'SERIES_UPDATE', seriesTarget, accumulatedPot });
+      }
+    }
+
+    function releaseCardsByPeer(peerId) {
+      Object.keys(cardAssignments).forEach(num => {
+        if (cardAssignments[num].peerId === peerId) {
+          delete cardAssignments[num];
+        }
+      });
+    }
+
+    function findFreeCardNumber(preferredNum = null) {
+      const parsedPref = Number(preferredNum);
+      if (
+        Number.isInteger(parsedPref) &&
+        parsedPref >= 1 &&
+        parsedPref <= totalCards &&
+        !cardAssignments[parsedPref] &&
+        cardCatalog[parsedPref]
+      ) {
+        return parsedPref;
+      }
+      for (let n = 1; n <= totalCards; n++) {
+        if (!cardAssignments[n]) return n;
+      }
+      return null;
+    }
+
+    function handleCardRequest(requesterPeerId, playerName, desiredCardNum) {
+      if (!isHost) return;
+
+      if (!isCardRequestAllowed(requesterPeerId)) {
+        const msg = 'Demasiadas solicitudes de cartón en poco tiempo. Espera unos segundos.';
+        if (requesterPeerId === myPeerId) setCardAssignMessage(msg, true);
+        return;
+      }
+
+      if (countCardsAssignedToPeer(requesterPeerId) >= MAX_CARDS_PER_PLAYER) {
+        const msg = `Máximo ${MAX_CARDS_PER_PLAYER} cartones por jugador.`;
+        if (requesterPeerId === myPeerId) {
+          setCardAssignMessage(msg, true);
+        } else {
+          const targetConn = clientConns.find(c => c.peer === requesterPeerId);
+          if (targetConn && targetConn.open) {
+            targetConn.send({ type: 'CARD_REJECTED', targetPeerId: requesterPeerId, message: msg });
+          }
+        }
+        return;
+      }
+
+      const parsedDesired = desiredCardNum ? Number(desiredCardNum) : null;
+      if (parsedDesired && cardAssignments[parsedDesired]) {
+        const owner = cardAssignments[parsedDesired].playerName;
+        const msg = `El cartón #${parsedDesired} ya está tomado por ${owner}.`;
+        if (requesterPeerId === myPeerId) {
+          setCardAssignMessage(msg, true);
+        } else {
+          const targetConn = clientConns.find(c => c.peer === requesterPeerId);
+          if (targetConn && targetConn.open) {
+            targetConn.send({ type: 'CARD_REJECTED', targetPeerId: requesterPeerId, message: msg });
+          }
+        }
+        return;
+      }
+
+      const assignedNum = findFreeCardNumber(parsedDesired);
+      if (!assignedNum) {
+        const msg = `Todos los ${totalCards} cartones de la sala ya están asignados.`;
+        if (requesterPeerId === myPeerId) {
+          setCardAssignMessage(msg, true);
+        } else {
+          const targetConn = clientConns.find(c => c.peer === requesterPeerId);
+          if (targetConn && targetConn.open) {
+            targetConn.send({ type: 'CARD_REJECTED', targetPeerId: requesterPeerId, message: msg });
+          }
+        }
+        return;
+      }
+
+      cardAssignments[assignedNum] = { peerId: requesterPeerId, playerName };
+      const rows = JSON.parse(JSON.stringify(cardCatalog[assignedNum]));
+      const msg = parsedDesired && parsedDesired !== assignedNum
+        ? `El #${parsedDesired} estaba ocupado; se te asignó automáticamente el #${assignedNum}.`
+        : `Cartón #${assignedNum} asignado automáticamente.`;
+
+      const payload = {
+        type: 'CARD_ASSIGNED',
+        targetPeerId: requesterPeerId,
+        cardNum: assignedNum,
+        rows,
+        cardAssignments,
+        message: msg
+      };
+
+      if (requesterPeerId === myPeerId) {
+        updateEconomyLabels();
+        renderCardCatalogDropdown();
+        assignLocalCard(assignedNum, rows, msg);
+      } else {
+        const targetConn = clientConns.find(c => c.peer === requesterPeerId);
+        if (targetConn && targetConn.open) targetConn.send(payload);
+      }
+
+      broadcast({ type: 'ASSIGNMENTS', cardAssignments });
+    }
+
+    function handleReleaseCard(requesterPeerId, cardNum) {
+      if (!isHost) return;
+      const parsedNum = Number(cardNum);
+      const assignment = cardAssignments[parsedNum];
+      if (!assignment || assignment.peerId !== requesterPeerId) return;
+      if (countCardsAssignedToPeer(requesterPeerId) <= 1) return;
+
+      delete cardAssignments[parsedNum];
+      updateEconomyLabels();
+      renderCardCatalogDropdown();
+      broadcast({ type: 'ASSIGNMENTS', cardAssignments });
+    }
+
+    function assignLocalCard(cardNum, rows, message) {
+      if (myCards.some(c => c.cardNum === cardNum)) {
+        selectedCardNum = cardNum;
+        renderCards();
+        setCardAssignMessage(`Ya tienes el cartón #${cardNum}.`);
+        return;
+      }
+      if (myCards.length >= MAX_CARDS_PER_PLAYER) {
+        setCardAssignMessage(`Máximo ${MAX_CARDS_PER_PLAYER} cartones por jugador.`, true);
+        return;
+      }
+
+      rows.forEach(row => row.forEach(cell => {
+        if (!cell.free && calledNumbers.includes(cell.val) && autoMark) {
+          cell.marked = true;
+        }
+      }));
+
+      myCards.push({ cardNum, rows });
+      selectedCardNum = cardNum;
+      if (autoMark) syncAutoMark();
+      renderCards();
+      setCardAssignMessage(message || `Cartón #${cardNum} listo.`);
+
+      const el = document.getElementById('bingo-card-' + cardNum);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function requestNextAvailableCard() {
+      if (myCards.length >= MAX_CARDS_PER_PLAYER) {
+        setCardAssignMessage(`Ya tienes el máximo de ${MAX_CARDS_PER_PLAYER} cartones.`, true);
+        return;
+      }
+      if (isHost) {
+        handleCardRequest(myPeerId, myName, null);
+      } else if (hostConn && hostConn.open) {
+        hostConn.send({ type: 'REQUEST_CARD', playerName: myName, desiredCardNum: null });
+      }
+    }
+
+    function requestSelectedCatalogCard() {
+      const select = document.getElementById('cardCatalogSelect');
+      const desiredNum = Number(select.value);
+      if (!desiredNum) return;
+
+      if (myCards.some(c => c.cardNum === desiredNum)) {
+        selectedCardNum = desiredNum;
+        renderCards();
+        setCardAssignMessage(`Mostrando tu cartón #${desiredNum}.`);
+        return;
+      }
+
+      if (myCards.length >= MAX_CARDS_PER_PLAYER) {
+        setCardAssignMessage(`Ya tienes el máximo de ${MAX_CARDS_PER_PLAYER} cartones.`, true);
+        return;
+      }
+
+      if (isHost) {
+        handleCardRequest(myPeerId, myName, desiredNum);
+      } else if (hostConn && hostConn.open) {
+        hostConn.send({ type: 'REQUEST_CARD', playerName: myName, desiredCardNum: desiredNum });
+      }
+    }
+
+    function removeLastCard() {
+      if (myCards.length <= 1) {
+        setCardAssignMessage('Debes mantener al menos 1 cartón.', true);
+        return;
+      }
+      const removed = myCards.pop();
+      if (selectedCardNum === removed.cardNum) {
+        selectedCardNum = myCards[myCards.length - 1].cardNum;
+      }
+      if (isHost) {
+        handleReleaseCard(myPeerId, removed.cardNum);
+      } else if (hostConn && hostConn.open) {
+        hostConn.send({ type: 'RELEASE_CARD', cardNum: removed.cardNum });
+      }
+      renderCards();
+      setCardAssignMessage(`Cartón #${removed.cardNum} liberado.`);
+    }
+
+    function renderCardCatalogDropdown() {
+      const select = document.getElementById('cardCatalogSelect');
+      if (!select) return;
+      const previousVal = select.value;
+      select.innerHTML = '';
+
+      for (let n = 1; n <= totalCards; n++) {
+        const opt = document.createElement('option');
+        opt.value = n;
+        const assigned = cardAssignments[n];
+        if (assigned) {
+          const isMine = assigned.peerId === myPeerId;
+          opt.textContent = isMine
+            ? `Cartón #${n} (Tuyo)`
+            : `Cartón #${n} (Ocupado - ${assigned.playerName})`;
+          if (!isMine) opt.disabled = true;
+        } else {
+          opt.textContent = `Cartón #${n} (Disponible)`;
+        }
+        select.appendChild(opt);
+      }
+
+      if (previousVal && !select.querySelector(`option[value="${previousVal}"]`)?.disabled) {
+        select.value = previousVal;
+      } else {
+        const firstAvailable = Array.from(select.options).find(o => !o.disabled);
+        if (firstAvailable) select.value = firstAvailable.value;
+      }
+    }
+
+    function broadcast(msg) {
+      clientConns.forEach(c => { if (c.open) c.send(msg); });
+    }
+
+    function updatePlayersCount() {
+      document.getElementById('playersCount').textContent = `👥 ${clientConns.length + 1} conectados`;
+    }
+
+    function updateRoundPill() {
+      const suffix = seriesTarget > 0 ? ` / ${seriesTarget}` : '';
+      document.getElementById('roundPill').textContent = `Partido #${currentRound}${suffix}`;
+    }
+
+    function updateModeLabel() {
+      document.getElementById('modeBadge').textContent = 'Modo: ' + (MODE_NAMES[gameMode] || 'Línea');
+      const hostSelect = document.getElementById('hostModeSelect');
+      if (hostSelect && hostSelect.value !== gameMode) {
+        hostSelect.value = gameMode;
+      }
+    }
+
+    function updateEconomyLabels() {
+      const assignedCount = Object.keys(cardAssignments).length;
+      document.getElementById('displayPrize').textContent = prizeText;
+      document.getElementById('displayPot').textContent = seriesTarget > 0 ? formatMoney(accumulatedPot) : 'Sin serie';
+      document.getElementById('displayTicketPrice').textContent = ticketPriceText;
+      document.getElementById('displayPoolStatus').textContent = `${assignedCount} / ${totalCards}`;
+    }
+
+    function startGameUI() {
+      document.getElementById('lobby').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('displayRoomCode').textContent = roomCode;
+      updateRoundPill();
+      updateModeLabel();
+      updateEconomyLabels();
+      renderHostPaymentInfo();
+      renderRoundHistory();
+      buildMasterBoard();
+      myCards = [];
+      selectedCardNum = null;
+      renderCards();
+    }
+
+    function copyCode() {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(roomCode);
+        alert('Código copiado: ' + roomCode);
+      }
+    }
+
+    // TABLERO MAESTRO 1-75
+    function buildMasterBoard() {
+      const board = document.getElementById('masterBoard');
+      board.innerHTML = '';
+      LETTERS.forEach(l => {
+        const h = document.createElement('div');
+        h.className = 'master-header';
+        h.textContent = l;
+        board.appendChild(h);
+      });
+      for (let row = 1; row <= 15; row++) {
+        for (let col = 0; col < 5; col++) {
+          const num = col * 15 + row;
+          const cell = document.createElement('div');
+          cell.className = 'master-cell';
+          cell.id = 'm-' + num;
+          cell.textContent = num;
+          board.appendChild(cell);
+        }
+      }
+    }
+
+    function renderMasterBoard() {
+      for (let i = 1; i <= 75; i++) {
+        const el = document.getElementById('m-' + i);
+        if (el) el.classList.toggle('called', calledNumbers.includes(i));
+      }
+      document.getElementById('calledCount').textContent = calledNumbers.length;
+    }
+
+    function updateLastBall(num, announce) {
+      if (!num) {
+        document.getElementById('ballLetter').textContent = '-';
+        document.getElementById('ballNumber').textContent = '--';
+        return;
+      }
+      const l = getLetter(num);
+      document.getElementById('ballLetter').textContent = l;
+      document.getElementById('ballNumber').textContent = num;
+      if (announce) speak(`${l}, ${num}`);
+    }
+
+    // SACAR BOLILLA (SOLO HOST)
+    function drawNumber() {
+      if (!isHost || roundWinnerDeclared || calledNumbers.length >= 75) return;
+      dismissMatchBanner();
+      let num;
+      do {
+        num = Math.floor(Math.random() * 75) + 1;
+      } while (calledNumbers.includes(num));
+
+      calledNumbers.push(num);
+      updateLastBall(num, true);
+      renderMasterBoard();
+      if (autoMark) syncAutoMark();
+
+      broadcast({
+        type: 'NUMBER',
+        number: num,
+        calledNumbers
+      });
+    }
+
+    function resetGame() {
+      if (!isHost) return;
+      calledNumbers = [];
+      roundWinnerDeclared = false;
+      currentRound += 1;
+
+      if (seriesTarget > 0) {
+        if (currentRound > seriesTarget) {
+          currentRound = 1;
+          accumulatedPot = potStepAmount;
+        } else {
+          accumulatedPot += potStepAmount;
+        }
+      }
+
+      updateRoundPill();
+      updateEconomyLabels();
+      document.getElementById('winnerBanner').classList.add('hidden');
+      document.getElementById('winnerPmDetails').classList.add('hidden');
+      document.getElementById('winnerPmDetails').innerHTML = '';
+      updateLastBall(null, false);
+      renderMasterBoard();
+      clearAllCardsMarks();
+
+      const seriesNote = seriesTarget > 0 ? ` de ${seriesTarget}` : '';
+      const potNote = seriesTarget > 0 ? ` • Pote acumulado: ${formatMoney(accumulatedPot)}` : '';
+      const noticeMessage = `📢 ¡Atención! Comienza el Partido #${currentRound}${seriesNote} — Modalidad: ${MODE_NAMES[gameMode] || 'Línea'}${potNote}`;
+
+      showMatchStartBanner(noticeMessage, true);
+      broadcast({
+        type: 'RESET',
+        currentRound,
+        seriesTarget,
+        accumulatedPot,
+        noticeMessage
+      });
+    }
+
+    function clearAllCardsMarks() {
+      myCards.forEach(cardObj => {
+        cardObj.rows.forEach(row => row.forEach(cell => {
+          cell.marked = cell.free;
+        }));
+      });
+      renderCards();
+    }
+
+    function syncAutoMark() {
+      myCards.forEach(cardObj => {
+        cardObj.rows.forEach(row => row.forEach(cell => {
+          if (!cell.free && calledNumbers.includes(cell.val)) {
+            cell.marked = true;
+          }
+        }));
+      });
+      renderCards();
+    }
+
+    function toggleCell(cardIdx, r, c) {
+      const cardObj = myCards[cardIdx];
+      selectedCardNum = cardObj.cardNum;
+      const cell = cardObj.rows[r][c];
+      if (cell.free) return;
+      cell.marked = !cell.marked;
+      renderCards();
+    }
+
+    function renderCards() {
+      document.getElementById('cardQty').textContent = myCards.length;
+      const container = document.getElementById('cardsContainer');
+      container.innerHTML = '';
+
+      myCards.forEach((cardObj, idx) => {
+        const div = document.createElement('div');
+        div.className = 'bingo-card' + (cardObj.cardNum === selectedCardNum ? ' highlighted' : '');
+        div.id = 'bingo-card-' + cardObj.cardNum;
+        div.innerHTML = `
+          <div class="card-top">
+            <span>Cartón #${cardObj.cardNum}</span>
+            <span style="font-size:0.75rem; color:#475569;">Asignado</span>
+          </div>
+        `;
+
+        const grid = document.createElement('div');
+        grid.className = 'bingo-grid';
+        LETTERS.forEach(l => {
+          const h = document.createElement('div');
+          h.className = 'col-letter';
+          h.textContent = l;
+          grid.appendChild(h);
+        });
+
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const cellData = cardObj.rows[r][c];
+            const cellEl = document.createElement('div');
+            cellEl.className = 'cell' + (cellData.marked ? ' marked' : '') + (cellData.free ? ' free' : '');
+            cellEl.textContent = cellData.val;
+            cellEl.onclick = () => toggleCell(idx, r, c);
+            grid.appendChild(cellEl);
+          }
+        }
+
+        const btn = document.createElement('button');
+        btn.className = 'btn-bingo';
+        btn.textContent = '🏆 ¡BINGO!';
+        btn.onclick = () => claimBingo(idx);
+
+        div.appendChild(grid);
+        div.appendChild(btn);
+        container.appendChild(div);
+      });
+    }
+
+    // VALIDACIÓN OFICIAL DE BINGO
+    function checkOfficialPattern(rows, mode, officialCalled) {
+      const isCalled = (r, c) => {
+        const cell = rows[r][c];
+        if (cell.free) return true;
+        return officialCalled.includes(cell.val);
+      };
+
+      if (mode === 'corners') {
+        return isCalled(0,0) && isCalled(0,4) && isCalled(4,0) && isCalled(4,4);
+      }
+      if (mode === 'full') {
+        for (let r = 0; r < 5; r++)
+          for (let c = 0; c < 5; c++)
+            if (!isCalled(r, c)) return false;
+        return true;
+      }
+      for (let i = 0; i < 5; i++) {
+        if ([0,1,2,3,4].every(c => isCalled(i, c))) return true;
+        if ([0,1,2,3,4].every(r => isCalled(r, i))) return true;
+      }
+      if ([0,1,2,3,4].every(i => isCalled(i, i))) return true;
+      if ([0,1,2,3,4].every(i => isCalled(i, 4 - i))) return true;
+      return false;
+    }
+
+    function claimBingo(cardIdx) {
+      if (roundWinnerDeclared) {
+        alert('Ya hay un ganador declarado en este partido. Espera el siguiente partido.');
+        return;
+      }
+      const cardObj = myCards[cardIdx];
+      if (!checkOfficialPattern(cardObj.rows, gameMode, calledNumbers)) {
+        alert('❌ Aún no completas la jugada válida con las bolillas que han salido.');
+        return;
+      }
+      pendingBingoCard = cardObj;
+      document.getElementById('winnerPmModal').classList.remove('hidden');
+    }
+
+    function closeWinnerPmModal() {
+      pendingBingoCard = null;
+      document.getElementById('winnerPmModal').classList.add('hidden');
+    }
+
+    function submitWinnerBingo() {
+      if (!pendingBingoCard) return;
+      const bank = sanitizeText(document.getElementById('winnerPmBank').value, 25);
+      const phone = sanitizeText(document.getElementById('winnerPmPhone').value, 20);
+      const idNumber = sanitizeText(document.getElementById('winnerPmId').value, 18);
+
+      if (!bank && !phone && !idNumber) {
+        alert('Completa al menos un dato de Pago Móvil (Banco, Teléfono o Cédula/RIF).');
+        return;
+      }
+
+      const winnerPm = { bank, phone, idNumber };
+      const cardObj = pendingBingoCard;
+      closeWinnerPmModal();
+
+      if (isHost) {
+        handleClientBingoClaim(myPeerId, myName, cardObj.cardNum, winnerPm);
+      } else if (hostConn && hostConn.open) {
+        hostConn.send({
+          type: 'CLAIM_BINGO',
+          player: myName,
+          cardNum: cardObj.cardNum,
+          winnerPm
+        });
+      }
+    }
+
+    function handleClientBingoClaim(claimantPeerId, fallbackName, cardNum, winnerPm) {
+      if (!isHost || roundWinnerDeclared) return;
+      if (!isClaimAllowed(claimantPeerId)) return;
+
+      const parsedCardNum = Number(cardNum);
+      const assignment = cardAssignments[parsedCardNum];
+      if (!assignment || assignment.peerId !== claimantPeerId) return;
+
+      const officialCardRows = cardCatalog[parsedCardNum];
+      if (!officialCardRows) return;
+
+      if (!checkOfficialPattern(officialCardRows, gameMode, calledNumbers)) return;
+
+      roundWinnerDeclared = true;
+      const verifiedWinnerName = assignment.playerName || fallbackName || 'Ganador';
+      const cleanPm = {
+        bank: sanitizeText(winnerPm?.bank, 25),
+        phone: sanitizeText(winnerPm?.phone, 20),
+        idNumber: sanitizeText(winnerPm?.idNumber, 18)
+      };
+
+      const historyEntry = {
+        round: currentRound,
+        winner: verifiedWinnerName,
+        cardNum: parsedCardNum,
+        modeLabel: MODE_NAMES[gameMode] || 'Línea',
+        prize: prizeText,
+        time: getCurrentTimeLabel()
+      };
+
+      roundHistory.push(historyEntry);
+      hostPrivatePmLog[currentRound] = cleanPm;
+      renderRoundHistory();
+
+      showWinner(verifiedWinnerName, parsedCardNum, cleanPm);
+      broadcast({
+        type: 'WINNER',
+        winner: verifiedWinnerName,
+        cardNum: parsedCardNum,
+        roundHistory
+      });
+    }
+
+    function showWinner(winnerName, cardNum, winnerPmForHost) {
+      dismissMatchBanner();
+      const banner = document.getElementById('winnerBanner');
+      const titleEl = document.getElementById('winnerTitleText');
+      const pmBox = document.getElementById('winnerPmDetails');
+
+      const cardLabel = cardNum ? ` con el Cartón #${cardNum}` : '';
+      titleEl.textContent = `🎉 ¡BINGO! Ganador Partido #${currentRound}: ${winnerName.toUpperCase()}${cardLabel} • Premio: ${prizeText} 🎉`;
+
+      if (isHost && winnerPmForHost && (winnerPmForHost.bank || winnerPmForHost.phone || winnerPmForHost.idNumber)) {
+        const parts = ['<span>🔒 Pago Móvil del Ganador (solo anfitrión):</span>'];
+        if (winnerPmForHost.bank) parts.push(`<span class="pm-chip">🏦 ${escapeHtml(winnerPmForHost.bank)}</span>`);
+        if (winnerPmForHost.phone) parts.push(`<span class="pm-chip">📞 ${escapeHtml(winnerPmForHost.phone)}</span>`);
+        if (winnerPmForHost.idNumber) parts.push(`<span class="pm-chip">🪪 ${escapeHtml(winnerPmForHost.idNumber)}</span>`);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-secondary pm-btn';
+        btn.textContent = '📋 Copiar datos';
+        btn.onclick = () => copyWinnerPm(winnerPmForHost.bank, winnerPmForHost.phone, winnerPmForHost.idNumber);
+
+        pmBox.innerHTML = parts.join('');
+        pmBox.appendChild(btn);
+        pmBox.classList.remove('hidden');
+      } else {
+        pmBox.classList.add('hidden');
+        pmBox.innerHTML = '';
+      }
+
+      banner.classList.remove('hidden');
+      speak(`¡Bingo! El ganador del partido ${currentRound} es ${winnerName}`);
+    }
+  </script>
+</body>
+</html>
