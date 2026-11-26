@@ -156,6 +156,12 @@
       border-color: rgba(248, 113, 113, 0.65);
       color: #fecaca;
     }
+    .diagnostic-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
     .diagnostic-tips {
       margin: 8px 0 0;
       padding-left: 18px;
@@ -199,6 +205,65 @@
       border-radius: 99px;
       background: #1e293b;
       border: 1px solid #334155;
+    }
+
+    /* Panel de Jugadores Conectados (Nombre + ID corto) */
+    .players-roster-bar {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+    .roster-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .roster-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--gold-light);
+    }
+    .roster-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .player-chip {
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 0.83rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .player-chip.is-me {
+      border-color: rgba(96, 165, 250, 0.65);
+    }
+    .player-chip.is-winner {
+      background: rgba(22, 163, 74, 0.2);
+      border-color: #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
+    }
+    .player-id-tag {
+      font-family: monospace;
+      font-size: 0.76rem;
+      background: #1e293b;
+      color: #93c5fd;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #334155;
+    }
+    .player-cards-tag {
+      font-size: 0.76rem;
+      color: var(--gold-light);
     }
 
     /* Aviso de Inicio de Siguiente Partido */
@@ -400,7 +465,7 @@
     }
     .card-pick-row select {
       width: auto;
-      min-width: 195px;
+      min-width: 215px;
       padding: 7px 10px;
       font-size: 0.88rem;
     }
@@ -420,11 +485,34 @@
       padding: 12px;
       box-shadow: 0 6px 15px rgba(0,0,0,0.35);
       border: 3px solid transparent;
-      transition: border-color 0.25s, box-shadow 0.25s;
+      transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
     }
     .bingo-card.highlighted {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), 0 10px 20px rgba(0,0,0,0.35);
+    }
+    /* Estilo destacado para Cartón Ganador */
+    .bingo-card.winner-card {
+      background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%);
+      border-color: #16a34a;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.45), 0 14px 28px rgba(22, 163, 74, 0.4);
+      animation: pop 0.35s ease;
+    }
+    .bingo-card.winner-card .col-letter {
+      background: #15803d;
+    }
+    .bingo-card.winner-card .cell.marked {
+      background: #16a34a;
+      color: #ffffff;
+    }
+    .winner-card-badge {
+      background: #15803d;
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
     }
     .card-top {
       display: flex;
@@ -699,6 +787,15 @@
       </div>
     </div>
 
+    <!-- LISTA DE JUGADORES EN SALA (NOMBRE + ID CORTO + CARTONES) -->
+    <div class="players-roster-bar">
+      <div class="roster-header">
+        <span class="roster-title">🪪 Participantes en Sala (<span id="rosterTotalCount">1</span>)</span>
+        <span style="font-size:0.78rem; color:var(--muted);">Nombre • ID de sesión • Cartones asignados</span>
+      </div>
+      <div class="roster-chips" id="playersRosterChips"></div>
+    </div>
+
     <div class="economy-bar">
       <div class="info-card prize">
         <div class="label">🏆 Premio de la Ronda</div>
@@ -854,7 +951,15 @@
     const RATE_LIMIT_WINDOW_MS = 10000;
     const MAX_CARD_REQUESTS_PER_WINDOW = 10;
     const CLAIM_COOLDOWN_MS = 2500;
-    const CONNECTION_TIMEOUT_MS = 6000;
+    const CONNECTION_TIMEOUT_MS = 6500;
+
+    const PEER_SERVER_PROFILES = [
+      { label: 'PeerJS Cloud (Por defecto)', options: undefined },
+      {
+        label: 'PeerJS Cloud SSL 443',
+        options: { host: '0.peerjs.com', port: 443, path: '/', secure: true }
+      }
+    ];
 
     let totalCards = 50;
     let peer = null;
@@ -879,10 +984,13 @@
     let calledNumbers = [];
     let cardCatalog = {};
     let cardAssignments = {};
+    let roomPlayers = {}; // { peerId: { peerId, shortId, name, isHost } }
     let myCards = [];
     let selectedCardNum = null;
     let pendingBingoCard = null;
     let roundWinnerDeclared = false;
+    let winningCardNum = null;
+    let winningPeerId = null;
     let roundHistory = [];
     let hostPrivatePmLog = {};
     let autoMark = false;
@@ -899,6 +1007,11 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function formatShortId(peerId) {
+      const clean = String(peerId || '').replace(/^BINGO-/, '');
+      return clean.length > 6 ? clean.slice(-6).toUpperCase() : clean.toUpperCase();
     }
 
     function formatMoney(amount) {
@@ -933,13 +1046,13 @@
         html += `
           <ul class="diagnostic-tips">
             <li>Revisa si un bloqueador de anuncios, VPN o firewall bloquea WebSockets / PeerJS.</li>
-            <li>Si abriste el archivo como <code>file:///</code>, prueba abrirlo mediante un servidor local (por ejemplo <code>localhost</code>).</li>
+            <li>Si estás en una red corporativa protegida, prueba conectarte desde datos móviles o Wi-Fi abierto.</li>
             <li>Abre la consola del navegador (<code>F12</code>) para ver si hay algún error de red adicional.</li>
           </ul>
         `;
       }
       if (allowRetry) {
-        html += `<button type="button" class="btn-secondary pm-btn" style="margin-top:10px;" onclick="resetLobbyDiagnostic()">🔄 Reintentar</button>`;
+        html += `<div class="diagnostic-actions"><button type="button" class="btn-secondary pm-btn" onclick="resetLobbyDiagnostic()">🔄 Reintentar</button></div>`;
       }
 
       box.innerHTML = html;
@@ -973,7 +1086,7 @@
         'invalid-key': 'La clave del servicio PeerJS no es válida.',
         'network': 'No se pudo establecer conexión de red con el servidor de señalización.',
         'peer-unavailable': 'No se encontró una sala activa con ese código.',
-        'server-error': 'El servidor público de PeerJS devolvió un error o no está disponible.',
+        'server-error': 'El servidor de señalización devolvió un error o no está disponible.',
         'socket-error': 'Error de conexión de socket hacia PeerJS.',
         'socket-closed': 'El socket de señalización se cerró antes de completar la apertura.',
         'ssl-unavailable': 'Se requiere conexión segura (HTTPS o localhost) para usar WebRTC.',
@@ -1071,6 +1184,43 @@
       if (!el) return;
       el.textContent = msg;
       el.style.color = isError ? '#f87171' : '#4ade80';
+    }
+
+    // RENDERIZADO DE PARTICIPANTES EN SALA (NOMBRE + ID CORTO + CARTONES)
+    function renderPlayersRoster() {
+      const container = document.getElementById('playersRosterChips');
+      const countEl = document.getElementById('rosterTotalCount');
+      if (!container || !countEl) return;
+
+      const list = Object.values(roomPlayers);
+      countEl.textContent = list.length;
+      document.getElementById('playersCount').textContent = `👥 ${list.length} conectado${list.length === 1 ? '' : 's'}`;
+      container.innerHTML = '';
+
+      list.forEach(p => {
+        const assignedNums = Object.keys(cardAssignments)
+          .filter(num => cardAssignments[num].peerId === p.peerId)
+          .map(num => `#${num}`);
+
+        const isMe = p.peerId === myPeerId;
+        const isWinner = winningPeerId && p.peerId === winningPeerId;
+
+        const chip = document.createElement('div');
+        chip.className = 'player-chip' + (isMe ? ' is-me' : '') + (isWinner ? ' is-winner' : '');
+
+        const roleIcon = isWinner ? '🏆' : (p.isHost ? '🎙️' : '🎟️');
+        const meLabel = isMe ? ' <span style="color:#93c5fd; font-size:0.75rem;">(Tú)</span>' : '';
+        const cardsLabel = assignedNums.length > 0
+          ? `<span class="player-cards-tag">• Cartón: ${assignedNums.join(', ')}</span>`
+          : '<span style="font-size:0.75rem; color:var(--muted);">• Sin cartón</span>';
+
+        chip.innerHTML = `
+          <span>${roleIcon} <strong>${escapeHtml(p.name)}</strong>${meLabel}</span>
+          <span class="player-id-tag" title="ID completo: ${escapeHtml(p.peerId)}">ID: ${escapeHtml(p.shortId)}</span>
+          ${cardsLabel}
+        `;
+        container.appendChild(chip);
+      });
     }
 
     // AVISO DE INICIO DE PARTIDO
@@ -1223,10 +1373,13 @@
 
       roundHistory.slice().reverse().forEach(entry => {
         const tr = document.createElement('tr');
+        const idBadge = entry.shortId
+          ? ` <span class="player-id-tag">ID: ${escapeHtml(entry.shortId)}</span>`
+          : '';
         tr.innerHTML = `
           <td><strong>#${entry.round}</strong></td>
-          <td>🏆 <strong>${escapeHtml(entry.winner)}</strong></td>
-          <td><span class="history-badge">Cartón #${entry.cardNum}</span></td>
+          <td>🏆 <strong>${escapeHtml(entry.winner)}</strong>${idBadge}</td>
+          <td><span class="history-badge" style="border-color:#22c55e; color:#4ade80;">Cartón #${entry.cardNum}</span></td>
           <td>${escapeHtml(entry.modeLabel)}</td>
           <td style="color:#4ade80; font-weight:700;">${escapeHtml(entry.prize)}</td>
           <td style="color:var(--muted);">${escapeHtml(entry.time)}</td>
@@ -1333,10 +1486,13 @@
       calledNumbers = [];
       cardCatalog = {};
       cardAssignments = {};
+      roomPlayers = {};
       myCards = [];
       selectedCardNum = null;
       pendingBingoCard = null;
       roundWinnerDeclared = false;
+      winningCardNum = null;
+      winningPeerId = null;
       roundHistory = [];
       hostPrivatePmLog = {};
       hostPaymentInfo = { bank: '', phone: '', idNumber: '' };
@@ -1360,20 +1516,7 @@
       updateLastBall(null, false);
     }
 
-    // CREAR SALA (HOST)
-    function createRoom() {
-      if (typeof Peer === 'undefined') {
-        showDiagnostic(
-          'error',
-          'No se cargó la librería PeerJS',
-          'El script de PeerJS no respondió. Revisa tu conexión a internet o bloqueadores de scripts.',
-          true,
-          true
-        );
-        return;
-      }
-
-      resetLobbyDiagnostic();
+    function readLobbyFormValues() {
       myName = sanitizeText(document.getElementById('playerName').value, 18) || 'Anfitrión';
       gameMode = document.getElementById('gameMode').value;
       const parsedTotal = parseInt(document.getElementById('totalCardsInput').value, 10);
@@ -1385,58 +1528,85 @@
         phone: sanitizeText(document.getElementById('hostPmPhone').value, 20),
         idNumber: sanitizeText(document.getElementById('hostPmId').value, 18)
       };
-      roomCode = generateRoomId();
-      isHost = true;
       currentRound = 1;
       seriesTarget = 0;
       potStepAmount = 5;
       accumulatedPot = 0;
       roundWinnerDeclared = false;
+      winningCardNum = null;
+      winningPeerId = null;
       roundHistory = [];
       hostPrivatePmLog = {};
       pmRevealed = false;
+    }
 
-      setLobbyButtonsBusy(true);
+    function attemptHostPeerProfile(profileIndex) {
+      if (profileIndex >= PEER_SERVER_PROFILES.length) {
+        setLobbyButtonsBusy(false);
+        showDiagnostic(
+          'error',
+          'No se pudo conectar al servidor PeerJS',
+          'Verifica tu conexión a internet o prueba desde datos móviles / Wi-Fi sin restricciones de firewall.',
+          true,
+          true
+        );
+        return;
+      }
+
+      const profile = PEER_SERVER_PROFILES[profileIndex];
+      let settled = false;
+
+      if (peer) {
+        try { peer.destroy(); } catch (e) {}
+        peer = null;
+      }
+
       showDiagnostic(
         'warn',
         `Creando sala ${roomCode}...`,
-        'Solicitando registro al servidor de señalización PeerJS...',
+        `Conectando con servidor de señalización (${profile.label})...`,
         false,
         false
       );
 
+      clearConnectTimeout();
       connectTimeoutTimer = setTimeout(() => {
-        if (!myPeerId && !document.getElementById('gameScreen').classList.contains('hidden')) return;
-        if (!myPeerId) {
-          if (peer) {
-            try { peer.destroy(); } catch (e) {}
-            peer = null;
-          }
-          setLobbyButtonsBusy(false);
-          showDiagnostic(
-            'error',
-            'Tiempo de espera agotado al crear la sala',
-            'PeerJS no respondió en 6 segundos. Es probable que la red, un firewall, una VPN o un bloqueador impida la conexión.',
-            true,
-            true
-          );
+        if (settled) return;
+        settled = true;
+        if (peer) {
+          try { peer.destroy(); } catch (e) {}
+          peer = null;
         }
+        attemptHostPeerProfile(profileIndex + 1);
       }, CONNECTION_TIMEOUT_MS);
 
       try {
-        peer = new Peer('BINGO-' + roomCode);
+        peer = profile.options
+          ? new Peer('BINGO-' + roomCode, profile.options)
+          : new Peer('BINGO-' + roomCode);
       } catch (e) {
         clearConnectTimeout();
-        setLobbyButtonsBusy(false);
-        showDiagnostic('error', 'No se pudo inicializar PeerJS', e.message || 'Error inesperado.', true, true);
+        if (settled) return;
+        settled = true;
+        attemptHostPeerProfile(profileIndex + 1);
         return;
       }
 
       peer.on('open', (id) => {
+        if (settled) return;
+        settled = true;
         clearConnectTimeout();
         setLobbyButtonsBusy(false);
         hideDiagnostic();
         myPeerId = id;
+        roomPlayers = {
+          [id]: {
+            peerId: id,
+            shortId: formatShortId(id),
+            name: myName,
+            isHost: true
+          }
+        };
         initRoomCatalog();
         startGameUI();
         document.getElementById('hostControls').classList.remove('hidden');
@@ -1449,7 +1619,15 @@
 
       peer.on('connection', (conn) => {
         clientConns.push(conn);
-        updatePlayersCount();
+        if (!roomPlayers[conn.peer]) {
+          roomPlayers[conn.peer] = {
+            peerId: conn.peer,
+            shortId: formatShortId(conn.peer),
+            name: 'Jugador',
+            isHost: false
+          };
+        }
+        renderPlayersRoster();
 
         conn.on('open', () => {
           conn.send({
@@ -1465,17 +1643,40 @@
             hostPaymentInfo,
             cardCatalog,
             cardAssignments,
+            roomPlayers,
             roundWinnerDeclared,
-            roundHistory,
-            players: clientConns.length + 1
+            winningCardNum,
+            winningPeerId,
+            roundHistory
           });
-          broadcast({ type: 'PLAYERS', count: clientConns.length + 1 });
+          broadcast({ type: 'ROSTER_UPDATE', roomPlayers, cardAssignments });
         });
 
         conn.on('data', (data) => {
           if (!data || typeof data !== 'object') return;
-          if (data.type === 'REQUEST_CARD') {
-            handleCardRequest(conn.peer, sanitizeText(data.playerName, 18) || 'Jugador', data.desiredCardNum);
+          if (data.type === 'REGISTER_PLAYER') {
+            const cleanPlayerName = sanitizeText(data.playerName, 18) || 'Jugador';
+            roomPlayers[conn.peer] = {
+              peerId: conn.peer,
+              shortId: formatShortId(conn.peer),
+              name: cleanPlayerName,
+              isHost: false
+            };
+            renderPlayersRoster();
+            broadcast({ type: 'ROSTER_UPDATE', roomPlayers, cardAssignments });
+          } else if (data.type === 'REQUEST_CARD') {
+            const cleanPlayerName = sanitizeText(data.playerName, 18) || 'Jugador';
+            if (!roomPlayers[conn.peer]) {
+              roomPlayers[conn.peer] = {
+                peerId: conn.peer,
+                shortId: formatShortId(conn.peer),
+                name: cleanPlayerName,
+                isHost: false
+              };
+            } else {
+              roomPlayers[conn.peer].name = cleanPlayerName;
+            }
+            handleCardRequest(conn.peer, cleanPlayerName, data.desiredCardNum);
           } else if (data.type === 'RELEASE_CARD') {
             handleReleaseCard(conn.peer, data.cardNum);
           } else if (data.type === 'CLAIM_BINGO') {
@@ -1485,20 +1686,29 @@
 
         conn.on('close', () => {
           releaseCardsByPeer(conn.peer);
+          delete roomPlayers[conn.peer];
           delete peerRateTracker[conn.peer];
           clientConns = clientConns.filter(c => c !== conn);
-          updatePlayersCount();
+          renderPlayersRoster();
           updateEconomyLabels();
-          broadcast({ type: 'PLAYERS', count: clientConns.length + 1 });
+          broadcast({ type: 'ROSTER_UPDATE', roomPlayers, cardAssignments });
           broadcast({ type: 'ASSIGNMENTS', cardAssignments });
           renderCardCatalogDropdown();
         });
       });
 
       peer.on('error', (err) => {
+        if (settled) return;
+        settled = true;
         clearConnectTimeout();
-        setLobbyButtonsBusy(false);
         const info = describePeerError(err);
+
+        if ((info.type === 'network' || info.type === 'server-error' || info.type === 'socket-error') && profileIndex + 1 < PEER_SERVER_PROFILES.length) {
+          attemptHostPeerProfile(profileIndex + 1);
+          return;
+        }
+
+        setLobbyButtonsBusy(false);
         showDiagnostic(
           'error',
           `No se pudo crear la sala (código: ${info.type})`,
@@ -1509,13 +1719,34 @@
       });
     }
 
+    // CREAR SALA (HOST)
+    function createRoom() {
+      if (typeof Peer === 'undefined') {
+        showDiagnostic(
+          'error',
+          'No se cargó la librería PeerJS',
+          'El script de PeerJS no respondió. Revisa tu conexión a internet.',
+          true,
+          true
+        );
+        return;
+      }
+
+      resetLobbyDiagnostic();
+      readLobbyFormValues();
+      roomCode = generateRoomId();
+      isHost = true;
+      setLobbyButtonsBusy(true);
+      attemptHostPeerProfile(0);
+    }
+
     // UNIRSE A SALA (CLIENTE)
     function joinRoom() {
       if (typeof Peer === 'undefined') {
         showDiagnostic(
           'error',
           'No se cargó la librería PeerJS',
-          'El script de PeerJS no respondió. Revisa tu conexión a internet o bloqueadores de scripts.',
+          'El script de PeerJS no respondió. Revisa tu conexión a internet.',
           true,
           true
         );
@@ -1569,7 +1800,19 @@
           clearConnectTimeout();
           setLobbyButtonsBusy(false);
           hideDiagnostic();
+          roomPlayers = {
+            [myPeerId]: {
+              peerId: myPeerId,
+              shortId: formatShortId(myPeerId),
+              name: myName,
+              isHost: false
+            }
+          };
           startGameUI();
+          hostConn.send({
+            type: 'REGISTER_PLAYER',
+            playerName: myName
+          });
           hostConn.send({
             type: 'REQUEST_CARD',
             playerName: myName,
@@ -1591,19 +1834,28 @@
             hostPaymentInfo = data.hostPaymentInfo || { bank: '', phone: '', idNumber: '' };
             cardCatalog = data.cardCatalog || {};
             cardAssignments = data.cardAssignments || {};
+            if (data.roomPlayers) roomPlayers = data.roomPlayers;
             roundWinnerDeclared = Boolean(data.roundWinnerDeclared);
+            winningCardNum = data.winningCardNum ? Number(data.winningCardNum) : null;
+            winningPeerId = data.winningPeerId || null;
             roundHistory = Array.isArray(data.roundHistory) ? data.roundHistory : [];
             updateRoundPill();
             updateModeLabel();
             updateEconomyLabels();
             renderHostPaymentInfo();
+            renderPlayersRoster();
             renderCardCatalogDropdown();
             renderRoundHistory();
-            document.getElementById('playersCount').textContent = `👥 ${data.players} conectados`;
+            renderCards();
             renderMasterBoard();
             if (calledNumbers.length) {
               updateLastBall(calledNumbers[calledNumbers.length - 1], false);
             }
+          } else if (data.type === 'ROSTER_UPDATE') {
+            if (data.roomPlayers) roomPlayers = data.roomPlayers;
+            if (data.cardAssignments) cardAssignments = data.cardAssignments;
+            renderPlayersRoster();
+            renderCardCatalogDropdown();
           } else if (data.type === 'MODE_CHANGE') {
             gameMode = data.gameMode;
             updateModeLabel();
@@ -1615,6 +1867,7 @@
           } else if (data.type === 'CARD_ASSIGNED') {
             cardAssignments = data.cardAssignments;
             updateEconomyLabels();
+            renderPlayersRoster();
             renderCardCatalogDropdown();
             if (data.targetPeerId === myPeerId) {
               assignLocalCard(data.cardNum, data.rows, data.message);
@@ -1626,29 +1879,37 @@
           } else if (data.type === 'ASSIGNMENTS') {
             cardAssignments = data.cardAssignments;
             updateEconomyLabels();
+            renderPlayersRoster();
             renderCardCatalogDropdown();
           } else if (data.type === 'NUMBER') {
             calledNumbers = Array.isArray(data.calledNumbers) ? data.calledNumbers : [];
             updateLastBall(data.number, true);
             renderMasterBoard();
             if (autoMark) syncAutoMark();
-          } else if (data.type === 'PLAYERS') {
-            document.getElementById('playersCount').textContent = `👥 ${data.count} conectados`;
           } else if (data.type === 'WINNER') {
             roundWinnerDeclared = true;
+            winningCardNum = data.cardNum ? Number(data.cardNum) : null;
+            winningPeerId = data.winnerPeerId || null;
             if (Array.isArray(data.roundHistory)) {
               roundHistory = data.roundHistory;
               renderRoundHistory();
             }
-            showWinner(data.winner, data.cardNum, null);
+            renderPlayersRoster();
+            renderCardCatalogDropdown();
+            renderCards();
+            showWinner(data.winner, data.cardNum, data.winnerShortId, null);
           } else if (data.type === 'RESET') {
             calledNumbers = [];
             roundWinnerDeclared = false;
+            winningCardNum = null;
+            winningPeerId = null;
             if (data.currentRound) currentRound = data.currentRound;
             if (typeof data.seriesTarget === 'number') seriesTarget = data.seriesTarget;
             if (typeof data.accumulatedPot === 'number') accumulatedPot = data.accumulatedPot;
             updateRoundPill();
             updateEconomyLabels();
+            renderPlayersRoster();
+            renderCardCatalogDropdown();
             document.getElementById('winnerBanner').classList.add('hidden');
             document.getElementById('winnerPmDetails').classList.add('hidden');
             document.getElementById('winnerPmDetails').innerHTML = '';
@@ -1787,7 +2048,11 @@
         return;
       }
 
-      cardAssignments[assignedNum] = { peerId: requesterPeerId, playerName };
+      cardAssignments[assignedNum] = {
+        peerId: requesterPeerId,
+        shortId: formatShortId(requesterPeerId),
+        playerName
+      };
       const rows = JSON.parse(JSON.stringify(cardCatalog[assignedNum]));
       const msg = parsedDesired && parsedDesired !== assignedNum
         ? `El #${parsedDesired} estaba ocupado; se te asignó automáticamente el #${assignedNum}.`
@@ -1804,6 +2069,7 @@
 
       if (requesterPeerId === myPeerId) {
         updateEconomyLabels();
+        renderPlayersRoster();
         renderCardCatalogDropdown();
         assignLocalCard(assignedNum, rows, msg);
       } else {
@@ -1823,6 +2089,7 @@
 
       delete cardAssignments[parsedNum];
       updateEconomyLabels();
+      renderPlayersRoster();
       renderCardCatalogDropdown();
       broadcast({ type: 'ASSIGNMENTS', cardAssignments });
     }
@@ -1919,11 +2186,14 @@
         const opt = document.createElement('option');
         opt.value = n;
         const assigned = cardAssignments[n];
+        const isWinnerCard = winningCardNum === n;
         if (assigned) {
           const isMine = assigned.peerId === myPeerId;
+          const sid = assigned.shortId ? ` [${assigned.shortId}]` : '';
+          const winTag = isWinnerCard ? ' 🏆 GANADOR' : '';
           opt.textContent = isMine
-            ? `Cartón #${n} (Tuyo)`
-            : `Cartón #${n} (Ocupado - ${assigned.playerName})`;
+            ? `Cartón #${n} (Tuyo)${winTag}`
+            : `Cartón #${n} (${assigned.playerName}${sid})${winTag}`;
           if (!isMine) opt.disabled = true;
         } else {
           opt.textContent = `Cartón #${n} (Disponible)`;
@@ -1941,10 +2211,6 @@
 
     function broadcast(msg) {
       clientConns.forEach(c => { if (c.open) c.send(msg); });
-    }
-
-    function updatePlayersCount() {
-      document.getElementById('playersCount').textContent = `👥 ${clientConns.length + 1} conectados`;
     }
 
     function updateRoundPill() {
@@ -1976,6 +2242,7 @@
       updateModeLabel();
       updateEconomyLabels();
       renderHostPaymentInfo();
+      renderPlayersRoster();
       renderRoundHistory();
       buildMasterBoard();
       myCards = [];
@@ -2057,6 +2324,8 @@
       if (!isHost) return;
       calledNumbers = [];
       roundWinnerDeclared = false;
+      winningCardNum = null;
+      winningPeerId = null;
       currentRound += 1;
 
       if (seriesTarget > 0) {
@@ -2070,6 +2339,8 @@
 
       updateRoundPill();
       updateEconomyLabels();
+      renderPlayersRoster();
+      renderCardCatalogDropdown();
       document.getElementById('winnerBanner').classList.add('hidden');
       document.getElementById('winnerPmDetails').classList.add('hidden');
       document.getElementById('winnerPmDetails').innerHTML = '';
@@ -2126,13 +2397,20 @@
       container.innerHTML = '';
 
       myCards.forEach((cardObj, idx) => {
+        const isWinnerCard = winningCardNum === cardObj.cardNum;
         const div = document.createElement('div');
-        div.className = 'bingo-card' + (cardObj.cardNum === selectedCardNum ? ' highlighted' : '');
+        div.className = 'bingo-card'
+          + (isWinnerCard ? ' winner-card' : (cardObj.cardNum === selectedCardNum ? ' highlighted' : ''));
         div.id = 'bingo-card-' + cardObj.cardNum;
+
+        const rightTag = isWinnerCard
+          ? '<span class="winner-card-badge">🏆 ¡CARTÓN GANADOR!</span>'
+          : '<span style="font-size:0.75rem; color:#475569;">Asignado</span>';
+
         div.innerHTML = `
           <div class="card-top">
             <span>Cartón #${cardObj.cardNum}</span>
-            <span style="font-size:0.75rem; color:#475569;">Asignado</span>
+            ${rightTag}
           </div>
         `;
 
@@ -2158,7 +2436,8 @@
 
         const btn = document.createElement('button');
         btn.className = 'btn-bingo';
-        btn.textContent = '🏆 ¡BINGO!';
+        btn.textContent = isWinnerCard ? '🏆 ¡CARTÓN GANADOR!' : '🏆 ¡BINGO!';
+        btn.disabled = roundWinnerDeclared;
         btn.onclick = () => claimBingo(idx);
 
         div.appendChild(grid);
@@ -2253,7 +2532,10 @@
       if (!checkOfficialPattern(officialCardRows, gameMode, calledNumbers)) return;
 
       roundWinnerDeclared = true;
+      winningCardNum = parsedCardNum;
+      winningPeerId = claimantPeerId;
       const verifiedWinnerName = assignment.playerName || fallbackName || 'Ganador';
+      const winnerShortId = formatShortId(claimantPeerId);
       const cleanPm = {
         bank: sanitizeText(winnerPm?.bank, 25),
         phone: sanitizeText(winnerPm?.phone, 20),
@@ -2263,6 +2545,7 @@
       const historyEntry = {
         round: currentRound,
         winner: verifiedWinnerName,
+        shortId: winnerShortId,
         cardNum: parsedCardNum,
         modeLabel: MODE_NAMES[gameMode] || 'Línea',
         prize: prizeText,
@@ -2271,25 +2554,31 @@
 
       roundHistory.push(historyEntry);
       hostPrivatePmLog[currentRound] = cleanPm;
+      renderPlayersRoster();
+      renderCardCatalogDropdown();
       renderRoundHistory();
+      renderCards();
 
-      showWinner(verifiedWinnerName, parsedCardNum, cleanPm);
+      showWinner(verifiedWinnerName, parsedCardNum, winnerShortId, cleanPm);
       broadcast({
         type: 'WINNER',
         winner: verifiedWinnerName,
+        winnerPeerId: claimantPeerId,
+        winnerShortId,
         cardNum: parsedCardNum,
         roundHistory
       });
     }
 
-    function showWinner(winnerName, cardNum, winnerPmForHost) {
+    function showWinner(winnerName, cardNum, winnerShortId, winnerPmForHost) {
       dismissMatchBanner();
       const banner = document.getElementById('winnerBanner');
       const titleEl = document.getElementById('winnerTitleText');
       const pmBox = document.getElementById('winnerPmDetails');
 
+      const idLabel = winnerShortId ? ` [ID: ${winnerShortId}]` : '';
       const cardLabel = cardNum ? ` con el Cartón #${cardNum}` : '';
-      titleEl.textContent = `🎉 ¡BINGO! Ganador Partido #${currentRound}: ${winnerName.toUpperCase()}${cardLabel} • Premio: ${prizeText} 🎉`;
+      titleEl.textContent = `🎉 ¡BINGO! Ganador Partido #${currentRound}: ${winnerName.toUpperCase()}${idLabel}${cardLabel} • Premio: ${prizeText} 🎉`;
 
       if (isHost && winnerPmForHost && (winnerPmForHost.bank || winnerPmForHost.phone || winnerPmForHost.idNumber)) {
         const parts = ['<span>🔒 Pago Móvil del Ganador (solo anfitrión):</span>'];
@@ -2316,4 +2605,4 @@
     }
   </script>
 </body>
-</html>
+</html>  
