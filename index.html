@@ -131,12 +131,6 @@
       font-size: 0.85rem;
     }
     .btn-logout:hover { background: #b91c1c; }
-    .divider {
-      text-align: center;
-      margin: 18px 0;
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
 
     /* Diagnóstico en Lobby */
     .diagnostic-box {
@@ -207,7 +201,7 @@
       border: 1px solid #334155;
     }
 
-    /* Panel de Jugadores Conectados (Nombre + ID corto) */
+    /* Panel de Jugadores Conectados */
     .players-roster-bar {
       background: var(--card);
       border: 1px solid var(--card-border);
@@ -491,7 +485,6 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), 0 10px 20px rgba(0,0,0,0.35);
     }
-    /* Estilo destacado para Cartón Ganador */
     .bingo-card.winner-card {
       background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%);
       border-color: #16a34a;
@@ -706,57 +699,74 @@
       <input type="text" id="playerName" placeholder="Ej. Carlos" maxlength="18">
     </div>
 
-    <div class="form-row">
+    <!-- ACCESO PARA JUGADORES -->
+    <div id="playerJoinSection">
       <div class="form-group">
-        <label>Modalidad Inicial</label>
-        <select id="gameMode">
-          <option value="line">📏 Línea</option>
-          <option value="corners">📐 4 Esquinas</option>
-          <option value="full">⬛ Cartón Lleno</option>
-        </select>
+        <label>Código de Sala (8 caracteres)</label>
+        <input type="text" id="roomCodeInput" placeholder="Ej. A7B9K4M2" maxlength="8" style="text-transform:uppercase;">
       </div>
-      <div class="form-group">
-        <label>Total de Cartones en Sala</label>
-        <input type="number" id="totalCardsInput" value="50" min="6" max="200" step="1">
-      </div>
+      <button id="joinRoomBtn" onclick="joinRoom()">🎟️ Entrar a la Sala</button>
     </div>
 
-    <div class="form-row">
-      <div class="form-group">
-        <label>Premio de la Ronda</label>
-        <input type="text" id="prizeInput" placeholder="Ej. $50 / Combo" maxlength="30">
-      </div>
-      <div class="form-group">
-        <label>Valor del Cartón</label>
-        <input type="text" id="ticketPriceInput" placeholder="Ej. $2" maxlength="20">
-      </div>
+    <div style="margin-top:16px; text-align:right;">
+      <button type="button" class="btn-secondary" style="width:auto; padding:7px 12px; font-size:0.82rem;" onclick="toggleHostCreatorPanel()">
+        🔐 Modo Anfitrión
+      </button>
     </div>
 
-    <div class="section-subtitle">📱 Pago Móvil del Anfitrión (visible solo al entrar a la sala)</div>
-    <div class="form-row-3">
+    <!-- PANEL PARA CREAR SALA (SOLO ANFITRIÓN CON CLAVE) -->
+    <div id="hostCreatorPanel" class="hidden" style="margin-top:16px; padding-top:14px; border-top:1px solid #26344f;">
+      <div class="section-subtitle">🎙️ Configuración de Sala (Solo Anfitrión)</div>
+
       <div class="form-group">
-        <label>Banco</label>
-        <input type="text" id="hostPmBank" placeholder="Ej. Banesco / 0134" maxlength="25">
+        <label>🔑 Clave Secreta de Anfitrión</label>
+        <input type="password" id="hostPinInput" placeholder="Ingresa tu clave de anfitrión">
       </div>
-      <div class="form-group">
-        <label>Teléfono</label>
-        <input type="tel" id="hostPmPhone" placeholder="0414-0000000" maxlength="20">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Modalidad Inicial</label>
+          <select id="gameMode">
+            <option value="line">📏 Línea</option>
+            <option value="corners">📐 4 Esquinas</option>
+            <option value="full">⬛ Cartón Lleno</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Total de Cartones en Sala</label>
+          <input type="number" id="totalCardsInput" value="50" min="6" max="200" step="1">
+        </div>
       </div>
-      <div class="form-group">
-        <label>Cédula / RIF</label>
-        <input type="text" id="hostPmId" placeholder="V-12345678" maxlength="18">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Premio de la Ronda</label>
+          <input type="text" id="prizeInput" placeholder="Ej. $50 / Combo" maxlength="30">
+        </div>
+        <div class="form-group">
+          <label>Valor del Cartón</label>
+          <input type="text" id="ticketPriceInput" placeholder="Ej. $2" maxlength="20">
+        </div>
       </div>
+
+      <div class="section-subtitle">📱 Pago Móvil del Anfitrión (visible solo al entrar a la sala)</div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Banco</label>
+          <input type="text" id="hostPmBank" placeholder="Ej. Banesco / 0134" maxlength="25">
+        </div>
+        <div class="form-group">
+          <label>Teléfono</label>
+          <input type="tel" id="hostPmPhone" placeholder="0414-0000000" maxlength="20">
+        </div>
+        <div class="form-group">
+          <label>Cédula / RIF</label>
+          <input type="text" id="hostPmId" placeholder="V-12345678" maxlength="18">
+        </div>
+      </div>
+
+      <button type="button" class="btn-success" id="createRoomBtn" onclick="createRoom()">🎙️ Crear Sala Royal (Anfitrión)</button>
     </div>
-
-    <button class="btn-success" id="createRoomBtn" onclick="createRoom()">🎙️ Crear Sala Royal (Anfitrión)</button>
-
-    <div class="divider">— O ÚNETE A UNA SALA EXISTENTE —</div>
-
-    <div class="form-group">
-      <label>Código de Sala (8 caracteres)</label>
-      <input type="text" id="roomCodeInput" placeholder="Ej. A7B9K4M2" maxlength="8" style="text-transform:uppercase;">
-    </div>
-    <button id="joinRoomBtn" onclick="joinRoom()">🎟️ Entrar a la Sala</button>
 
     <div id="diagnosticBox" class="diagnostic-box hidden"></div>
   </div>
@@ -787,7 +797,7 @@
       </div>
     </div>
 
-    <!-- LISTA DE JUGADORES EN SALA (NOMBRE + ID CORTO + CARTONES) -->
+    <!-- LISTA DE JUGADORES EN SALA -->
     <div class="players-roster-bar">
       <div class="roster-header">
         <span class="roster-title">🪪 Participantes en Sala (<span id="rosterTotalCount">1</span>)</span>
@@ -944,6 +954,11 @@
   </div>
 
   <script>
+    /* =========================================================================
+       1. CONSTANTES Y CONFIGURACIÓN
+       ========================================================================= */
+    const HOST_SECRET_PIN = 'CambiaEstaClave2026';
+
     const LETTERS = ['B', 'I', 'N', 'G', 'O'];
     const MODE_NAMES = { line: 'Línea', corners: '4 Esquinas', full: 'Cartón Lleno' };
     const ROOM_CODE_LENGTH = 8;
@@ -951,16 +966,29 @@
     const RATE_LIMIT_WINDOW_MS = 10000;
     const MAX_CARD_REQUESTS_PER_WINDOW = 10;
     const CLAIM_COOLDOWN_MS = 2500;
-    const CONNECTION_TIMEOUT_MS = 6500;
+    const CONNECTION_TIMEOUT_MS = 15000;
+
+    const ICE_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:global.stun.twilio.com:3478' }
+        ]
+      }
+    };
 
     const PEER_SERVER_PROFILES = [
-      { label: 'PeerJS Cloud (Por defecto)', options: undefined },
+      { label: 'PeerJS Cloud (Por defecto)', options: ICE_CONFIG },
       {
         label: 'PeerJS Cloud SSL 443',
-        options: { host: '0.peerjs.com', port: 443, path: '/', secure: true }
+        options: Object.assign({ host: '0.peerjs.com', port: 443, path: '/', secure: true }, ICE_CONFIG)
       }
     ];
 
+    /* =========================================================================
+       2. ESTADO GLOBAL DE LA SESIÓN Y PARTIDA
+       ========================================================================= */
     let totalCards = 50;
     let peer = null;
     let isHost = false;
@@ -984,7 +1012,7 @@
     let calledNumbers = [];
     let cardCatalog = {};
     let cardAssignments = {};
-    let roomPlayers = {}; // { peerId: { peerId, shortId, name, isHost } }
+    let roomPlayers = {};
     let myCards = [];
     let selectedCardNum = null;
     let pendingBingoCard = null;
@@ -997,6 +1025,9 @@
     let voiceEnabled = true;
     const peerRateTracker = {};
 
+    /* =========================================================================
+       3. UTILIDADES Y FORMATO
+       ========================================================================= */
     function sanitizeText(str, maxLen = 40) {
       return String(str || '').trim().slice(0, maxLen);
     }
@@ -1017,6 +1048,67 @@
     function formatMoney(amount) {
       const num = Number(amount) || 0;
       return `$${num.toLocaleString()}`;
+    }
+
+    function getLetter(num) {
+      if (num <= 15) return 'B';
+      if (num <= 30) return 'I';
+      if (num <= 45) return 'N';
+      if (num <= 60) return 'G';
+      return 'O';
+    }
+
+    function getCurrentTimeLabel() {
+      const now = new Date();
+      return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function speak(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'es-ES';
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById('voiceToggle').textContent = voiceEnabled ? '🔊 Voz: ON' : '🔇 Voz: OFF';
+    }
+
+    function generateRoomId() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const bytes = new Uint8Array(ROOM_CODE_LENGTH);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < ROOM_CODE_LENGTH; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      let id = '';
+      for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
+        id += chars[bytes[i] % chars.length];
+      }
+      return id;
+    }
+
+    function copyCode() {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(roomCode);
+        alert('Código copiado: ' + roomCode);
+      }
+    }
+
+    /* =========================================================================
+       4. LOBBY, DIAGNÓSTICO DE RED Y CONTROL DE SESIÓN
+       ========================================================================= */
+    function toggleHostCreatorPanel() {
+      const panel = document.getElementById('hostCreatorPanel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        document.getElementById('hostPinInput')?.focus();
+      }
     }
 
     function clearConnectTimeout() {
@@ -1098,358 +1190,30 @@
       };
     }
 
-    function getLetter(num) {
-      if (num <= 15) return 'B';
-      if (num <= 30) return 'I';
-      if (num <= 45) return 'N';
-      if (num <= 60) return 'G';
-      return 'O';
-    }
-
-    function getCurrentTimeLabel() {
-      const now = new Date();
-      return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-
-    function speak(text) {
-      if (!voiceEnabled || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'es-ES';
-      u.rate = 1.05;
-      window.speechSynthesis.speak(u);
-    }
-
-    function toggleVoice() {
-      voiceEnabled = !voiceEnabled;
-      document.getElementById('voiceToggle').textContent = voiceEnabled ? '🔊 Voz: ON' : '🔇 Voz: OFF';
-    }
-
-    function toggleAutoMark() {
-      autoMark = !autoMark;
-      const btn = document.getElementById('autoMarkBtn');
-      btn.textContent = autoMark ? '🤖 Auto-marcar: ON' : '🤖 Auto-marcar: OFF';
-      btn.style.background = autoMark ? 'var(--success)' : '#475569';
-      if (autoMark) syncAutoMark();
-    }
-
-    function generateRoomId() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      const bytes = new Uint8Array(ROOM_CODE_LENGTH);
-      if (window.crypto && window.crypto.getRandomValues) {
-        window.crypto.getRandomValues(bytes);
-      } else {
-        for (let i = 0; i < ROOM_CODE_LENGTH; i++) bytes[i] = Math.floor(Math.random() * 256);
-      }
-      let id = '';
-      for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
-        id += chars[bytes[i] % chars.length];
-      }
-      return id;
-    }
-
-    function generateCardRows() {
-      const grid = [];
-      for (let col = 0; col < 5; col++) {
-        const min = col * 15 + 1;
-        const pool = Array.from({ length: 15 }, (_, i) => min + i);
-        pool.sort(() => Math.random() - 0.5);
-        grid.push(pool.slice(0, 5));
-      }
-      const rows = [];
-      for (let r = 0; r < 5; r++) {
-        const row = [];
-        for (let c = 0; c < 5; c++) {
-          if (r === 2 && c === 2) {
-            row.push({ val: 'FREE', marked: true, free: true });
-          } else {
-            row.push({ val: grid[c][r], marked: false, free: false });
-          }
-        }
-        rows.push(row);
-      }
-      return rows;
-    }
-
-    function initRoomCatalog() {
-      cardCatalog = {};
-      cardAssignments = {};
-      for (let n = 1; n <= totalCards; n++) {
-        cardCatalog[n] = generateCardRows();
-      }
-    }
-
-    function setCardAssignMessage(msg, isError = false) {
-      const el = document.getElementById('cardAssignMsg');
-      if (!el) return;
-      el.textContent = msg;
-      el.style.color = isError ? '#f87171' : '#4ade80';
-    }
-
-    // RENDERIZADO DE PARTICIPANTES EN SALA (NOMBRE + ID CORTO + CARTONES)
-    function renderPlayersRoster() {
-      const container = document.getElementById('playersRosterChips');
-      const countEl = document.getElementById('rosterTotalCount');
-      if (!container || !countEl) return;
-
-      const list = Object.values(roomPlayers);
-      countEl.textContent = list.length;
-      document.getElementById('playersCount').textContent = `👥 ${list.length} conectado${list.length === 1 ? '' : 's'}`;
-      container.innerHTML = '';
-
-      list.forEach(p => {
-        const assignedNums = Object.keys(cardAssignments)
-          .filter(num => cardAssignments[num].peerId === p.peerId)
-          .map(num => `#${num}`);
-
-        const isMe = p.peerId === myPeerId;
-        const isWinner = winningPeerId && p.peerId === winningPeerId;
-
-        const chip = document.createElement('div');
-        chip.className = 'player-chip' + (isMe ? ' is-me' : '') + (isWinner ? ' is-winner' : '');
-
-        const roleIcon = isWinner ? '🏆' : (p.isHost ? '🎙️' : '🎟️');
-        const meLabel = isMe ? ' <span style="color:#93c5fd; font-size:0.75rem;">(Tú)</span>' : '';
-        const cardsLabel = assignedNums.length > 0
-          ? `<span class="player-cards-tag">• Cartón: ${assignedNums.join(', ')}</span>`
-          : '<span style="font-size:0.75rem; color:var(--muted);">• Sin cartón</span>';
-
-        chip.innerHTML = `
-          <span>${roleIcon} <strong>${escapeHtml(p.name)}</strong>${meLabel}</span>
-          <span class="player-id-tag" title="ID completo: ${escapeHtml(p.peerId)}">ID: ${escapeHtml(p.shortId)}</span>
-          ${cardsLabel}
-        `;
-        container.appendChild(chip);
-      });
-    }
-
-    // AVISO DE INICIO DE PARTIDO
-    function showMatchStartBanner(customMessage, announceVoice = false) {
-      const banner = document.getElementById('matchStartBanner');
-      const textEl = document.getElementById('matchStartText');
-      if (!banner || !textEl) return;
-
-      const seriesLabel = seriesTarget > 0 ? ` de ${seriesTarget}` : '';
-      const modeLabel = MODE_NAMES[gameMode] || 'Línea';
-      const potLabel = seriesTarget > 0 ? ` • Pote acumulado: ${formatMoney(accumulatedPot)}` : '';
-      const msg = customMessage || `📢 ¡Atención! Inicia el Partido #${currentRound}${seriesLabel} — Modalidad: ${modeLabel}${potLabel}`;
-
-      textEl.textContent = msg;
-      banner.classList.remove('hidden');
-
-      if (matchBannerTimer) clearTimeout(matchBannerTimer);
-      matchBannerTimer = setTimeout(() => {
-        banner.classList.add('hidden');
-      }, 9000);
-
-      if (announceVoice) {
-        speak(`Atención. Inicia el partido ${currentRound}${seriesTarget > 0 ? ` de ${seriesTarget}` : ''}. Modalidad ${modeLabel}`);
-      }
-    }
-
-    function dismissMatchBanner() {
-      if (matchBannerTimer) {
-        clearTimeout(matchBannerTimer);
-        matchBannerTimer = null;
-      }
-      document.getElementById('matchStartBanner').classList.add('hidden');
-    }
-
-    // PAGO MÓVIL ANFITRIÓN
-    function renderHostPaymentInfo() {
-      const banner = document.getElementById('hostPmBanner');
-      if (!banner || !roomCode) return;
-
-      const { bank, phone, idNumber } = hostPaymentInfo || {};
-      const hasAny = Boolean(bank || phone || idNumber);
-
-      if (!hasAny) {
-        banner.innerHTML = `
-          <div>
-            <strong style="font-size:0.9rem;">📱 Pago Móvil del Anfitrión:</strong>
-            <span style="font-size:0.84rem; color:var(--muted); margin-left:6px;">No configurado para esta sala.</span>
-          </div>
-        `;
-        banner.classList.remove('hidden');
-        return;
-      }
-
-      if (!pmRevealed) {
-        banner.innerHTML = `
-          <div>
-            <strong style="font-size:0.9rem;">📱 Pago Móvil del Anfitrión:</strong>
-            <span class="pm-chip" style="margin-left:8px;">🔒 Oculto hasta revelar</span>
-          </div>
-          <div class="pm-controls">
-            <button type="button" class="btn-accent pm-btn" onclick="revealHostPm()">👁️ Mostrar Pago Móvil</button>
-          </div>
-        `;
-      } else {
-        const chips = [];
-        if (bank) chips.push(`<span class="pm-chip">🏦 Banco: <strong>${escapeHtml(bank)}</strong></span>`);
-        if (phone) chips.push(`<span class="pm-chip">📞 Tel: <strong>${escapeHtml(phone)}</strong></span>`);
-        if (idNumber) chips.push(`<span class="pm-chip">🪪 CI/RIF: <strong>${escapeHtml(idNumber)}</strong></span>`);
-
-        banner.innerHTML = `
-          <div class="pm-details">
-            <strong style="font-size:0.9rem;">📱 Pago Móvil del Anfitrión:</strong>
-            ${chips.join('')}
-          </div>
-          <div class="pm-controls">
-            <button type="button" class="btn-secondary pm-btn" onclick="copyHostPm()">📋 Copiar</button>
-            <button type="button" class="btn-secondary pm-btn" onclick="hideHostPm()">🙈 Ocultar</button>
-          </div>
-        `;
-      }
-
-      banner.classList.remove('hidden');
-    }
-
-    function revealHostPm() {
-      pmRevealed = true;
-      renderHostPaymentInfo();
-      if (pmAutoHideTimer) clearTimeout(pmAutoHideTimer);
-      pmAutoHideTimer = setTimeout(() => {
-        if (pmRevealed) {
-          pmRevealed = false;
-          renderHostPaymentInfo();
-        }
-      }, 25000);
-    }
-
-    function hideHostPm() {
+    function readLobbyFormValues() {
+      myName = sanitizeText(document.getElementById('playerName').value, 18) || 'Anfitrión';
+      gameMode = document.getElementById('gameMode').value;
+      const parsedTotal = parseInt(document.getElementById('totalCardsInput').value, 10);
+      totalCards = Math.min(200, Math.max(6, isNaN(parsedTotal) ? 50 : parsedTotal));
+      prizeText = sanitizeText(document.getElementById('prizeInput').value, 30) || 'Por definir';
+      ticketPriceText = sanitizeText(document.getElementById('ticketPriceInput').value, 20) || 'Gratis';
+      hostPaymentInfo = {
+        bank: sanitizeText(document.getElementById('hostPmBank').value, 25),
+        phone: sanitizeText(document.getElementById('hostPmPhone').value, 20),
+        idNumber: sanitizeText(document.getElementById('hostPmId').value, 18)
+      };
+      currentRound = 1;
+      seriesTarget = 0;
+      potStepAmount = 5;
+      accumulatedPot = 0;
+      roundWinnerDeclared = false;
+      winningCardNum = null;
+      winningPeerId = null;
+      roundHistory = [];
+      hostPrivatePmLog = {};
       pmRevealed = false;
-      if (pmAutoHideTimer) {
-        clearTimeout(pmAutoHideTimer);
-        pmAutoHideTimer = null;
-      }
-      renderHostPaymentInfo();
     }
 
-    function copyHostPm() {
-      const { bank, phone, idNumber } = hostPaymentInfo || {};
-      const lines = [
-        bank ? `Banco: ${bank}` : '',
-        phone ? `Teléfono: ${phone}` : '',
-        idNumber ? `Cédula/RIF: ${idNumber}` : ''
-      ].filter(Boolean).join(' | ');
-      if (lines && navigator.clipboard) {
-        navigator.clipboard.writeText(lines);
-        alert('Datos de Pago Móvil copiados.');
-      }
-    }
-
-    function copyWinnerPm(bank, phone, idNumber) {
-      const lines = [
-        bank ? `Banco: ${bank}` : '',
-        phone ? `Teléfono: ${phone}` : '',
-        idNumber ? `Cédula/RIF: ${idNumber}` : ''
-      ].filter(Boolean).join(' | ');
-      if (lines && navigator.clipboard) {
-        navigator.clipboard.writeText(lines);
-        alert('Datos de Pago Móvil del ganador copiados.');
-      }
-    }
-
-    // HISTORIAL DE RONDAS
-    function renderRoundHistory() {
-      const tbody = document.getElementById('historyTableBody');
-      const emptyMsg = document.getElementById('historyEmptyMsg');
-      const countEl = document.getElementById('historyCount');
-      const pmColHeader = document.getElementById('historyPmColHeader');
-
-      if (!tbody || !emptyMsg || !countEl) return;
-
-      countEl.textContent = roundHistory.length;
-      pmColHeader.classList.toggle('hidden', !isHost);
-      tbody.innerHTML = '';
-
-      if (roundHistory.length === 0) {
-        emptyMsg.classList.remove('hidden');
-        return;
-      }
-
-      emptyMsg.classList.add('hidden');
-
-      roundHistory.slice().reverse().forEach(entry => {
-        const tr = document.createElement('tr');
-        const idBadge = entry.shortId
-          ? ` <span class="player-id-tag">ID: ${escapeHtml(entry.shortId)}</span>`
-          : '';
-        tr.innerHTML = `
-          <td><strong>#${entry.round}</strong></td>
-          <td>🏆 <strong>${escapeHtml(entry.winner)}</strong>${idBadge}</td>
-          <td><span class="history-badge" style="border-color:#22c55e; color:#4ade80;">Cartón #${entry.cardNum}</span></td>
-          <td>${escapeHtml(entry.modeLabel)}</td>
-          <td style="color:#4ade80; font-weight:700;">${escapeHtml(entry.prize)}</td>
-          <td style="color:var(--muted);">${escapeHtml(entry.time)}</td>
-        `;
-
-        if (isHost) {
-          const tdPm = document.createElement('td');
-          const pm = hostPrivatePmLog[entry.round];
-          if (pm && (pm.bank || pm.phone || pm.idNumber)) {
-            const summary = [pm.bank, pm.phone, pm.idNumber].filter(Boolean).join(' • ');
-            const span = document.createElement('span');
-            span.style.fontSize = '0.8rem';
-            span.style.color = 'var(--gold-light)';
-            span.style.marginRight = '8px';
-            span.textContent = summary;
-
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'btn-secondary pm-btn';
-            btn.textContent = '📋 Copiar PM';
-            btn.onclick = () => copyWinnerPm(pm.bank, pm.phone, pm.idNumber);
-
-            tdPm.appendChild(span);
-            tdPm.appendChild(btn);
-          } else {
-            tdPm.innerHTML = '<span style="color:var(--muted); font-size:0.8rem;">Sin datos</span>';
-          }
-          tr.appendChild(tdPm);
-        }
-
-        tbody.appendChild(tr);
-      });
-    }
-
-    // RATE LIMITING DEL LADO DEL ANFITRIÓN
-    function getPeerRateRecord(peerId) {
-      const now = Date.now();
-      if (!peerRateTracker[peerId]) {
-        peerRateTracker[peerId] = { cardRequests: [], lastClaimAt: 0 };
-      }
-      peerRateTracker[peerId].cardRequests = peerRateTracker[peerId].cardRequests.filter(
-        ts => now - ts < RATE_LIMIT_WINDOW_MS
-      );
-      return peerRateTracker[peerId];
-    }
-
-    function isCardRequestAllowed(peerId) {
-      const rec = getPeerRateRecord(peerId);
-      if (rec.cardRequests.length >= MAX_CARD_REQUESTS_PER_WINDOW) {
-        return false;
-      }
-      rec.cardRequests.push(Date.now());
-      return true;
-    }
-
-    function isClaimAllowed(peerId) {
-      const now = Date.now();
-      const rec = getPeerRateRecord(peerId);
-      if (now - rec.lastClaimAt < CLAIM_COOLDOWN_MS) {
-        return false;
-      }
-      rec.lastClaimAt = now;
-      return true;
-    }
-
-    function countCardsAssignedToPeer(peerId) {
-      return Object.values(cardAssignments).filter(a => a.peerId === peerId).length;
-    }
-
-    // CERRAR SESIÓN
     function logoutSession() {
       clearConnectTimeout();
       if (hostConn) {
@@ -1512,32 +1276,36 @@
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
       document.getElementById('roomCodeInput').value = '';
+      if (document.getElementById('hostPinInput')) {
+        document.getElementById('hostPinInput').value = '';
+      }
       setCardAssignMessage('');
       updateLastBall(null, false);
     }
 
-    function readLobbyFormValues() {
-      myName = sanitizeText(document.getElementById('playerName').value, 18) || 'Anfitrión';
-      gameMode = document.getElementById('gameMode').value;
-      const parsedTotal = parseInt(document.getElementById('totalCardsInput').value, 10);
-      totalCards = Math.min(200, Math.max(6, isNaN(parsedTotal) ? 50 : parsedTotal));
-      prizeText = sanitizeText(document.getElementById('prizeInput').value, 30) || 'Por definir';
-      ticketPriceText = sanitizeText(document.getElementById('ticketPriceInput').value, 20) || 'Gratis';
-      hostPaymentInfo = {
-        bank: sanitizeText(document.getElementById('hostPmBank').value, 25),
-        phone: sanitizeText(document.getElementById('hostPmPhone').value, 20),
-        idNumber: sanitizeText(document.getElementById('hostPmId').value, 18)
+    /* =========================================================================
+       5. CONEXIÓN PEERJS (ANFITRIÓN Y JUGADOR)
+       ========================================================================= */
+    function buildHostStatePayload() {
+      return {
+        type: 'STATE',
+        calledNumbers,
+        gameMode,
+        currentRound,
+        seriesTarget,
+        accumulatedPot,
+        totalCards,
+        prizeText,
+        ticketPriceText,
+        hostPaymentInfo,
+        cardCatalog,
+        cardAssignments,
+        roomPlayers,
+        roundWinnerDeclared,
+        winningCardNum,
+        winningPeerId,
+        roundHistory
       };
-      currentRound = 1;
-      seriesTarget = 0;
-      potStepAmount = 5;
-      accumulatedPot = 0;
-      roundWinnerDeclared = false;
-      winningCardNum = null;
-      winningPeerId = null;
-      roundHistory = [];
-      hostPrivatePmLog = {};
-      pmRevealed = false;
     }
 
     function attemptHostPeerProfile(profileIndex) {
@@ -1581,9 +1349,7 @@
       }, CONNECTION_TIMEOUT_MS);
 
       try {
-        peer = profile.options
-          ? new Peer('BINGO-' + roomCode, profile.options)
-          : new Peer('BINGO-' + roomCode);
+        peer = new Peer('BINGO-' + roomCode, profile.options);
       } catch (e) {
         clearConnectTimeout();
         if (settled) return;
@@ -1630,25 +1396,11 @@
         renderPlayersRoster();
 
         conn.on('open', () => {
-          conn.send({
-            type: 'STATE',
-            calledNumbers,
-            gameMode,
-            currentRound,
-            seriesTarget,
-            accumulatedPot,
-            totalCards,
-            prizeText,
-            ticketPriceText,
-            hostPaymentInfo,
-            cardCatalog,
-            cardAssignments,
-            roomPlayers,
-            roundWinnerDeclared,
-            winningCardNum,
-            winningPeerId,
-            roundHistory
-          });
+          const payload = buildHostStatePayload();
+          conn.send(payload);
+          setTimeout(() => {
+            if (conn.open) conn.send(buildHostStatePayload());
+          }, 600);
           broadcast({ type: 'ROSTER_UPDATE', roomPlayers, cardAssignments });
         });
 
@@ -1719,8 +1471,19 @@
       });
     }
 
-    // CREAR SALA (HOST)
     function createRoom() {
+      const enteredPin = document.getElementById('hostPinInput')?.value || '';
+      if (enteredPin !== HOST_SECRET_PIN) {
+        showDiagnostic(
+          'error',
+          'Acceso denegado',
+          'La clave de anfitrión es incorrecta. Solo el anfitrión autorizado puede crear salas.',
+          false,
+          false
+        );
+        return;
+      }
+
       if (typeof Peer === 'undefined') {
         showDiagnostic(
           'error',
@@ -1740,7 +1503,6 @@
       attemptHostPeerProfile(0);
     }
 
-    // UNIRSE A SALA (CLIENTE)
     function joinRoom() {
       if (typeof Peer === 'undefined') {
         showDiagnostic(
@@ -1784,7 +1546,7 @@
       }, CONNECTION_TIMEOUT_MS);
 
       try {
-        peer = new Peer();
+        peer = new Peer(ICE_CONFIG);
       } catch (e) {
         clearConnectTimeout();
         setLobbyButtonsBusy(false);
@@ -1794,7 +1556,7 @@
 
       peer.on('open', (id) => {
         myPeerId = id;
-        hostConn = peer.connect('BINGO-' + roomCode);
+        hostConn = peer.connect('BINGO-' + roomCode, { reliable: true });
 
         hostConn.on('open', () => {
           clearConnectTimeout();
@@ -1940,36 +1702,72 @@
       });
     }
 
-    function changeGameMode(newMode) {
-      if (!isHost || !['line', 'corners', 'full'].includes(newMode)) return;
-      gameMode = newMode;
-      updateModeLabel();
-      broadcast({ type: 'MODE_CHANGE', gameMode });
+    function broadcast(msg) {
+      clientConns.forEach(c => { if (c.open) c.send(msg); });
     }
 
-    function changeSeriesTarget(val) {
-      if (!isHost) return;
-      const parsed = parseInt(val, 10);
-      seriesTarget = [0, 5, 6].includes(parsed) ? parsed : 0;
-      if (seriesTarget > 0 && accumulatedPot === 0) {
-        accumulatedPot = potStepAmount;
-      } else if (seriesTarget === 0) {
-        accumulatedPot = 0;
+    /* =========================================================================
+       6. LÓGICA DE SALA, CARTONES, SORTEO Y GANADORES
+       ========================================================================= */
+    function generateCardRows() {
+      const grid = [];
+      for (let col = 0; col < 5; col++) {
+        const min = col * 15 + 1;
+        const pool = Array.from({ length: 15 }, (_, i) => min + i);
+        pool.sort(() => Math.random() - 0.5);
+        grid.push(pool.slice(0, 5));
       }
-      updateRoundPill();
-      updateEconomyLabels();
-      broadcast({ type: 'SERIES_UPDATE', seriesTarget, accumulatedPot });
+      const rows = [];
+      for (let r = 0; r < 5; r++) {
+        const row = [];
+        for (let c = 0; c < 5; c++) {
+          if (r === 2 && c === 2) {
+            row.push({ val: 'FREE', marked: true, free: true });
+          } else {
+            row.push({ val: grid[c][r], marked: false, free: false });
+          }
+        }
+        rows.push(row);
+      }
+      return rows;
     }
 
-    function updatePotStep(val) {
-      if (!isHost) return;
-      const parsed = parseFloat(val);
-      potStepAmount = isNaN(parsed) || parsed < 0 ? 0 : parsed;
-      if (seriesTarget > 0 && currentRound === 1 && !roundWinnerDeclared) {
-        accumulatedPot = potStepAmount;
-        updateEconomyLabels();
-        broadcast({ type: 'SERIES_UPDATE', seriesTarget, accumulatedPot });
+    function initRoomCatalog() {
+      cardCatalog = {};
+      cardAssignments = {};
+      for (let n = 1; n <= totalCards; n++) {
+        cardCatalog[n] = generateCardRows();
       }
+    }
+
+    function getPeerRateRecord(peerId) {
+      const now = Date.now();
+      if (!peerRateTracker[peerId]) {
+        peerRateTracker[peerId] = { cardRequests: [], lastClaimAt: 0 };
+      }
+      peerRateTracker[peerId].cardRequests = peerRateTracker[peerId].cardRequests.filter(
+        ts => now - ts < RATE_LIMIT_WINDOW_MS
+      );
+      return peerRateTracker[peerId];
+    }
+
+    function isCardRequestAllowed(peerId) {
+      const rec = getPeerRateRecord(peerId);
+      if (rec.cardRequests.length >= MAX_CARD_REQUESTS_PER_WINDOW) return false;
+      rec.cardRequests.push(Date.now());
+      return true;
+    }
+
+    function isClaimAllowed(peerId) {
+      const now = Date.now();
+      const rec = getPeerRateRecord(peerId);
+      if (now - rec.lastClaimAt < CLAIM_COOLDOWN_MS) return false;
+      rec.lastClaimAt = now;
+      return true;
+    }
+
+    function countCardsAssignedToPeer(peerId) {
+      return Object.values(cardAssignments).filter(a => a.peerId === peerId).length;
     }
 
     function releaseCardsByPeer(peerId) {
@@ -2176,130 +1974,38 @@
       setCardAssignMessage(`Cartón #${removed.cardNum} liberado.`);
     }
 
-    function renderCardCatalogDropdown() {
-      const select = document.getElementById('cardCatalogSelect');
-      if (!select) return;
-      const previousVal = select.value;
-      select.innerHTML = '';
-
-      for (let n = 1; n <= totalCards; n++) {
-        const opt = document.createElement('option');
-        opt.value = n;
-        const assigned = cardAssignments[n];
-        const isWinnerCard = winningCardNum === n;
-        if (assigned) {
-          const isMine = assigned.peerId === myPeerId;
-          const sid = assigned.shortId ? ` [${assigned.shortId}]` : '';
-          const winTag = isWinnerCard ? ' 🏆 GANADOR' : '';
-          opt.textContent = isMine
-            ? `Cartón #${n} (Tuyo)${winTag}`
-            : `Cartón #${n} (${assigned.playerName}${sid})${winTag}`;
-          if (!isMine) opt.disabled = true;
-        } else {
-          opt.textContent = `Cartón #${n} (Disponible)`;
-        }
-        select.appendChild(opt);
-      }
-
-      if (previousVal && !select.querySelector(`option[value="${previousVal}"]`)?.disabled) {
-        select.value = previousVal;
-      } else {
-        const firstAvailable = Array.from(select.options).find(o => !o.disabled);
-        if (firstAvailable) select.value = firstAvailable.value;
-      }
-    }
-
-    function broadcast(msg) {
-      clientConns.forEach(c => { if (c.open) c.send(msg); });
-    }
-
-    function updateRoundPill() {
-      const suffix = seriesTarget > 0 ? ` / ${seriesTarget}` : '';
-      document.getElementById('roundPill').textContent = `Partido #${currentRound}${suffix}`;
-    }
-
-    function updateModeLabel() {
-      document.getElementById('modeBadge').textContent = 'Modo: ' + (MODE_NAMES[gameMode] || 'Línea');
-      const hostSelect = document.getElementById('hostModeSelect');
-      if (hostSelect && hostSelect.value !== gameMode) {
-        hostSelect.value = gameMode;
-      }
-    }
-
-    function updateEconomyLabels() {
-      const assignedCount = Object.keys(cardAssignments).length;
-      document.getElementById('displayPrize').textContent = prizeText;
-      document.getElementById('displayPot').textContent = seriesTarget > 0 ? formatMoney(accumulatedPot) : 'Sin serie';
-      document.getElementById('displayTicketPrice').textContent = ticketPriceText;
-      document.getElementById('displayPoolStatus').textContent = `${assignedCount} / ${totalCards}`;
-    }
-
-    function startGameUI() {
-      document.getElementById('lobby').classList.add('hidden');
-      document.getElementById('gameScreen').classList.remove('hidden');
-      document.getElementById('displayRoomCode').textContent = roomCode;
-      updateRoundPill();
+    function changeGameMode(newMode) {
+      if (!isHost || !['line', 'corners', 'full'].includes(newMode)) return;
+      gameMode = newMode;
       updateModeLabel();
+      broadcast({ type: 'MODE_CHANGE', gameMode });
+    }
+
+    function changeSeriesTarget(val) {
+      if (!isHost) return;
+      const parsed = parseInt(val, 10);
+      seriesTarget = [0, 5, 6].includes(parsed) ? parsed : 0;
+      if (seriesTarget > 0 && accumulatedPot === 0) {
+        accumulatedPot = potStepAmount;
+      } else if (seriesTarget === 0) {
+        accumulatedPot = 0;
+      }
+      updateRoundPill();
       updateEconomyLabels();
-      renderHostPaymentInfo();
-      renderPlayersRoster();
-      renderRoundHistory();
-      buildMasterBoard();
-      myCards = [];
-      selectedCardNum = null;
-      renderCards();
+      broadcast({ type: 'SERIES_UPDATE', seriesTarget, accumulatedPot });
     }
 
-    function copyCode() {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(roomCode);
-        alert('Código copiado: ' + roomCode);
+    function updatePotStep(val) {
+      if (!isHost) return;
+      const parsed = parseFloat(val);
+      potStepAmount = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+      if (seriesTarget > 0 && currentRound === 1 && !roundWinnerDeclared) {
+        accumulatedPot = potStepAmount;
+        updateEconomyLabels();
+        broadcast({ type: 'SERIES_UPDATE', seriesTarget, accumulatedPot });
       }
     }
 
-    // TABLERO MAESTRO 1-75
-    function buildMasterBoard() {
-      const board = document.getElementById('masterBoard');
-      board.innerHTML = '';
-      LETTERS.forEach(l => {
-        const h = document.createElement('div');
-        h.className = 'master-header';
-        h.textContent = l;
-        board.appendChild(h);
-      });
-      for (let row = 1; row <= 15; row++) {
-        for (let col = 0; col < 5; col++) {
-          const num = col * 15 + row;
-          const cell = document.createElement('div');
-          cell.className = 'master-cell';
-          cell.id = 'm-' + num;
-          cell.textContent = num;
-          board.appendChild(cell);
-        }
-      }
-    }
-
-    function renderMasterBoard() {
-      for (let i = 1; i <= 75; i++) {
-        const el = document.getElementById('m-' + i);
-        if (el) el.classList.toggle('called', calledNumbers.includes(i));
-      }
-      document.getElementById('calledCount').textContent = calledNumbers.length;
-    }
-
-    function updateLastBall(num, announce) {
-      if (!num) {
-        document.getElementById('ballLetter').textContent = '-';
-        document.getElementById('ballNumber').textContent = '--';
-        return;
-      }
-      const l = getLetter(num);
-      document.getElementById('ballLetter').textContent = l;
-      document.getElementById('ballNumber').textContent = num;
-      if (announce) speak(`${l}, ${num}`);
-    }
-
-    // SACAR BOLILLA (SOLO HOST)
     function drawNumber() {
       if (!isHost || roundWinnerDeclared || calledNumbers.length >= 75) return;
       dismissMatchBanner();
@@ -2362,6 +2068,14 @@
       });
     }
 
+    function toggleAutoMark() {
+      autoMark = !autoMark;
+      const btn = document.getElementById('autoMarkBtn');
+      btn.textContent = autoMark ? '🤖 Auto-marcar: ON' : '🤖 Auto-marcar: OFF';
+      btn.style.background = autoMark ? 'var(--success)' : '#475569';
+      if (autoMark) syncAutoMark();
+    }
+
     function clearAllCardsMarks() {
       myCards.forEach(cardObj => {
         cardObj.rows.forEach(row => row.forEach(cell => {
@@ -2391,62 +2105,6 @@
       renderCards();
     }
 
-    function renderCards() {
-      document.getElementById('cardQty').textContent = myCards.length;
-      const container = document.getElementById('cardsContainer');
-      container.innerHTML = '';
-
-      myCards.forEach((cardObj, idx) => {
-        const isWinnerCard = winningCardNum === cardObj.cardNum;
-        const div = document.createElement('div');
-        div.className = 'bingo-card'
-          + (isWinnerCard ? ' winner-card' : (cardObj.cardNum === selectedCardNum ? ' highlighted' : ''));
-        div.id = 'bingo-card-' + cardObj.cardNum;
-
-        const rightTag = isWinnerCard
-          ? '<span class="winner-card-badge">🏆 ¡CARTÓN GANADOR!</span>'
-          : '<span style="font-size:0.75rem; color:#475569;">Asignado</span>';
-
-        div.innerHTML = `
-          <div class="card-top">
-            <span>Cartón #${cardObj.cardNum}</span>
-            ${rightTag}
-          </div>
-        `;
-
-        const grid = document.createElement('div');
-        grid.className = 'bingo-grid';
-        LETTERS.forEach(l => {
-          const h = document.createElement('div');
-          h.className = 'col-letter';
-          h.textContent = l;
-          grid.appendChild(h);
-        });
-
-        for (let r = 0; r < 5; r++) {
-          for (let c = 0; c < 5; c++) {
-            const cellData = cardObj.rows[r][c];
-            const cellEl = document.createElement('div');
-            cellEl.className = 'cell' + (cellData.marked ? ' marked' : '') + (cellData.free ? ' free' : '');
-            cellEl.textContent = cellData.val;
-            cellEl.onclick = () => toggleCell(idx, r, c);
-            grid.appendChild(cellEl);
-          }
-        }
-
-        const btn = document.createElement('button');
-        btn.className = 'btn-bingo';
-        btn.textContent = isWinnerCard ? '🏆 ¡CARTÓN GANADOR!' : '🏆 ¡BINGO!';
-        btn.disabled = roundWinnerDeclared;
-        btn.onclick = () => claimBingo(idx);
-
-        div.appendChild(grid);
-        div.appendChild(btn);
-        container.appendChild(div);
-      });
-    }
-
-    // VALIDACIÓN OFICIAL DE BINGO
     function checkOfficialPattern(rows, mode, officialCalled) {
       const isCalled = (r, c) => {
         const cell = rows[r][c];
@@ -2570,6 +2228,406 @@
       });
     }
 
+    /* =========================================================================
+       7. RENDERIZADO DE INTERFAZ (UI)
+       ========================================================================= */
+    function setCardAssignMessage(msg, isError = false) {
+      const el = document.getElementById('cardAssignMsg');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = isError ? '#f87171' : '#4ade80';
+    }
+
+    function updateRoundPill() {
+      const suffix = seriesTarget > 0 ? ` / ${seriesTarget}` : '';
+      document.getElementById('roundPill').textContent = `Partido #${currentRound}${suffix}`;
+    }
+
+    function updateModeLabel() {
+      document.getElementById('modeBadge').textContent = 'Modo: ' + (MODE_NAMES[gameMode] || 'Línea');
+      const hostSelect = document.getElementById('hostModeSelect');
+      if (hostSelect && hostSelect.value !== gameMode) {
+        hostSelect.value = gameMode;
+      }
+    }
+
+    function updateEconomyLabels() {
+      const assignedCount = Object.keys(cardAssignments).length;
+      document.getElementById('displayPrize').textContent = prizeText;
+      document.getElementById('displayPot').textContent = seriesTarget > 0 ? formatMoney(accumulatedPot) : 'Sin serie';
+      document.getElementById('displayTicketPrice').textContent = ticketPriceText;
+      document.getElementById('displayPoolStatus').textContent = `${assignedCount} / ${totalCards}`;
+    }
+
+    function startGameUI() {
+      document.getElementById('lobby').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('displayRoomCode').textContent = roomCode;
+      updateRoundPill();
+      updateModeLabel();
+      updateEconomyLabels();
+      renderHostPaymentInfo();
+      renderPlayersRoster();
+      renderRoundHistory();
+      buildMasterBoard();
+      myCards = [];
+      selectedCardNum = null;
+      renderCards();
+    }
+
+    function renderPlayersRoster() {
+      const container = document.getElementById('playersRosterChips');
+      const countEl = document.getElementById('rosterTotalCount');
+      if (!container || !countEl) return;
+
+      const list = Object.values(roomPlayers);
+      countEl.textContent = list.length;
+      document.getElementById('playersCount').textContent = `👥 ${list.length} conectado${list.length === 1 ? '' : 's'}`;
+      container.innerHTML = '';
+
+      list.forEach(p => {
+        const assignedNums = Object.keys(cardAssignments)
+          .filter(num => cardAssignments[num].peerId === p.peerId)
+          .map(num => `#${num}`);
+
+        const isMe = p.peerId === myPeerId;
+        const isWinner = winningPeerId && p.peerId === winningPeerId;
+
+        const chip = document.createElement('div');
+        chip.className = 'player-chip' + (isMe ? ' is-me' : '') + (isWinner ? ' is-winner' : '');
+
+        const roleIcon = isWinner ? '🏆' : (p.isHost ? '🎙️' : '🎟️');
+        const meLabel = isMe ? ' <span style="color:#93c5fd; font-size:0.75rem;">(Tú)</span>' : '';
+        const cardsLabel = assignedNums.length > 0
+          ? `<span class="player-cards-tag">• Cartón: ${assignedNums.join(', ')}</span>`
+          : '<span style="font-size:0.75rem; color:var(--muted);">• Sin cartón</span>';
+
+        chip.innerHTML = `
+          <span>${roleIcon} <strong>${escapeHtml(p.name)}</strong>${meLabel}</span>
+          <span class="player-id-tag" title="ID completo: ${escapeHtml(p.peerId)}">ID: ${escapeHtml(p.shortId)}</span>
+          ${cardsLabel}
+        `;
+        container.appendChild(chip);
+      });
+    }
+
+    function showMatchStartBanner(customMessage, announceVoice = false) {
+      const banner = document.getElementById('matchStartBanner');
+      const textEl = document.getElementById('matchStartText');
+      if (!banner || !textEl) return;
+
+      const seriesLabel = seriesTarget > 0 ? ` de ${seriesTarget}` : '';
+      const modeLabel = MODE_NAMES[gameMode] || 'Línea';
+      const potLabel = seriesTarget > 0 ? ` • Pote acumulado: ${formatMoney(accumulatedPot)}` : '';
+      const msg = customMessage || `📢 ¡Atención! Inicia el Partido #${currentRound}${seriesLabel} — Modalidad: ${modeLabel}${potLabel}`;
+
+      textEl.textContent = msg;
+      banner.classList.remove('hidden');
+
+      if (matchBannerTimer) clearTimeout(matchBannerTimer);
+      matchBannerTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 9000);
+
+      if (announceVoice) {
+        speak(`Atención. Inicia el partido ${currentRound}${seriesTarget > 0 ? ` de ${seriesTarget}` : ''}. Modalidad ${modeLabel}`);
+      }
+    }
+
+    function dismissMatchBanner() {
+      if (matchBannerTimer) {
+        clearTimeout(matchBannerTimer);
+        matchBannerTimer = null;
+      }
+      document.getElementById('matchStartBanner').classList.add('hidden');
+    }
+
+    function renderHostPaymentInfo() {
+      const banner = document.getElementById('hostPmBanner');
+      if (!banner || !roomCode) return;
+
+      const { bank, phone, idNumber } = hostPaymentInfo || {};
+      const hasAny = Boolean(bank || phone || idNumber);
+
+      if (!hasAny) {
+        banner.innerHTML = `
+          <div>
+            <strong style="font-size:0.9rem;">📱 Pago Móvil del Anfitrión:</strong>
+            <span style="font-size:0.84rem; color:var(--muted); margin-left:6px;">No configurado para esta sala.</span>
+          </div>
+        `;
+        banner.classList.remove('hidden');
+        return;
+      }
+
+      if (!pmRevealed) {
+        banner.innerHTML = `
+          <div>
+            <strong style="font-size:0.9rem;">📱 Pago Móvil del Anfitrión:</strong>
+            <span class="pm-chip" style="margin-left:8px;">🔒 Oculto hasta revelar</span>
+          </div>
+          <div class="pm-controls">
+            <button type="button" class="btn-accent pm-btn" onclick="revealHostPm()">👁️ Mostrar Pago Móvil</button>
+          </div>
+        `;
+      } else {
+        const chips = [];
+        if (bank) chips.push(`<span class="pm-chip">🏦 Banco: <strong>${escapeHtml(bank)}</strong></span>`);
+        if (phone) chips.push(`<span class="pm-chip">📞 Tel: <strong>${escapeHtml(phone)}</strong></span>`);
+        if (idNumber) chips.push(`<span class="pm-chip">🪪 CI/RIF: <strong>${escapeHtml(idNumber)}</strong></span>`);
+
+        banner.innerHTML = `
+          <div class="pm-details">
+            <strong style="font-size:0.9rem;">📱 Pago Móvil del Anfitrión:</strong>
+            ${chips.join('')}
+          </div>
+          <div class="pm-controls">
+            <button type="button" class="btn-secondary pm-btn" onclick="copyHostPm()">📋 Copiar</button>
+            <button type="button" class="btn-secondary pm-btn" onclick="hideHostPm()">🙈 Ocultar</button>
+          </div>
+        `;
+      }
+
+      banner.classList.remove('hidden');
+    }
+
+    function revealHostPm() {
+      pmRevealed = true;
+      renderHostPaymentInfo();
+      if (pmAutoHideTimer) clearTimeout(pmAutoHideTimer);
+      pmAutoHideTimer = setTimeout(() => {
+        if (pmRevealed) {
+          pmRevealed = false;
+          renderHostPaymentInfo();
+        }
+      }, 25000);
+    }
+
+    function hideHostPm() {
+      pmRevealed = false;
+      if (pmAutoHideTimer) {
+        clearTimeout(pmAutoHideTimer);
+        pmAutoHideTimer = null;
+      }
+      renderHostPaymentInfo();
+    }
+
+    function copyHostPm() {
+      const { bank, phone, idNumber } = hostPaymentInfo || {};
+      const lines = [
+        bank ? `Banco: ${bank}` : '',
+        phone ? `Teléfono: ${phone}` : '',
+        idNumber ? `Cédula/RIF: ${idNumber}` : ''
+      ].filter(Boolean).join(' | ');
+      if (lines && navigator.clipboard) {
+        navigator.clipboard.writeText(lines);
+        alert('Datos de Pago Móvil copiados.');
+      }
+    }
+
+    function copyWinnerPm(bank, phone, idNumber) {
+      const lines = [
+        bank ? `Banco: ${bank}` : '',
+        phone ? `Teléfono: ${phone}` : '',
+        idNumber ? `Cédula/RIF: ${idNumber}` : ''
+      ].filter(Boolean).join(' | ');
+      if (lines && navigator.clipboard) {
+        navigator.clipboard.writeText(lines);
+        alert('Datos de Pago Móvil del ganador copiados.');
+      }
+    }
+
+    function buildMasterBoard() {
+      const board = document.getElementById('masterBoard');
+      board.innerHTML = '';
+      LETTERS.forEach(l => {
+        const h = document.createElement('div');
+        h.className = 'master-header';
+        h.textContent = l;
+        board.appendChild(h);
+      });
+      for (let row = 1; row <= 15; row++) {
+        for (let col = 0; col < 5; col++) {
+          const num = col * 15 + row;
+          const cell = document.createElement('div');
+          cell.className = 'master-cell';
+          cell.id = 'm-' + num;
+          cell.textContent = num;
+          board.appendChild(cell);
+        }
+      }
+    }
+
+    function renderMasterBoard() {
+      for (let i = 1; i <= 75; i++) {
+        const el = document.getElementById('m-' + i);
+        if (el) el.classList.toggle('called', calledNumbers.includes(i));
+      }
+      document.getElementById('calledCount').textContent = calledNumbers.length;
+    }
+
+    function updateLastBall(num, announce) {
+      if (!num) {
+        document.getElementById('ballLetter').textContent = '-';
+        document.getElementById('ballNumber').textContent = '--';
+        return;
+      }
+      const l = getLetter(num);
+      document.getElementById('ballLetter').textContent = l;
+      document.getElementById('ballNumber').textContent = num;
+      if (announce) speak(`${l}, ${num}`);
+    }
+
+    function renderCardCatalogDropdown() {
+      const select = document.getElementById('cardCatalogSelect');
+      if (!select) return;
+      const previousVal = select.value;
+      select.innerHTML = '';
+
+      for (let n = 1; n <= totalCards; n++) {
+        const opt = document.createElement('option');
+        opt.value = n;
+        const assigned = cardAssignments[n];
+        const isWinnerCard = winningCardNum === n;
+        if (assigned) {
+          const isMine = assigned.peerId === myPeerId;
+          const sid = assigned.shortId ? ` [${assigned.shortId}]` : '';
+          const winTag = isWinnerCard ? ' 🏆 GANADOR' : '';
+          opt.textContent = isMine
+            ? `Cartón #${n} (Tuyo)${winTag}`
+            : `Cartón #${n} (${assigned.playerName}${sid})${winTag}`;
+          if (!isMine) opt.disabled = true;
+        } else {
+          opt.textContent = `Cartón #${n} (Disponible)`;
+        }
+        select.appendChild(opt);
+      }
+
+      if (previousVal && !select.querySelector(`option[value="${previousVal}"]`)?.disabled) {
+        select.value = previousVal;
+      } else {
+        const firstAvailable = Array.from(select.options).find(o => !o.disabled);
+        if (firstAvailable) select.value = firstAvailable.value;
+      }
+    }
+
+    function renderCards() {
+      document.getElementById('cardQty').textContent = myCards.length;
+      const container = document.getElementById('cardsContainer');
+      container.innerHTML = '';
+
+      myCards.forEach((cardObj, idx) => {
+        const isWinnerCard = winningCardNum === cardObj.cardNum;
+        const div = document.createElement('div');
+        div.className = 'bingo-card'
+          + (isWinnerCard ? ' winner-card' : (cardObj.cardNum === selectedCardNum ? ' highlighted' : ''));
+        div.id = 'bingo-card-' + cardObj.cardNum;
+
+        const rightTag = isWinnerCard
+          ? '<span class="winner-card-badge">🏆 ¡CARTÓN GANADOR!</span>'
+          : '<span style="font-size:0.75rem; color:#475569;">Asignado</span>';
+
+        div.innerHTML = `
+          <div class="card-top">
+            <span>Cartón #${cardObj.cardNum}</span>
+            ${rightTag}
+          </div>
+        `;
+
+        const grid = document.createElement('div');
+        grid.className = 'bingo-grid';
+        LETTERS.forEach(l => {
+          const h = document.createElement('div');
+          h.className = 'col-letter';
+          h.textContent = l;
+          grid.appendChild(h);
+        });
+
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const cellData = cardObj.rows[r][c];
+            const cellEl = document.createElement('div');
+            cellEl.className = 'cell' + (cellData.marked ? ' marked' : '') + (cellData.free ? ' free' : '');
+            cellEl.textContent = cellData.val;
+            cellEl.onclick = () => toggleCell(idx, r, c);
+            grid.appendChild(cellEl);
+          }
+        }
+
+        const btn = document.createElement('button');
+        btn.className = 'btn-bingo';
+        btn.textContent = isWinnerCard ? '🏆 ¡CARTÓN GANADOR!' : '🏆 ¡BINGO!';
+        btn.disabled = roundWinnerDeclared;
+        btn.onclick = () => claimBingo(idx);
+
+        div.appendChild(grid);
+        div.appendChild(btn);
+        container.appendChild(div);
+      });
+    }
+
+    function renderRoundHistory() {
+      const tbody = document.getElementById('historyTableBody');
+      const emptyMsg = document.getElementById('historyEmptyMsg');
+      const countEl = document.getElementById('historyCount');
+      const pmColHeader = document.getElementById('historyPmColHeader');
+
+      if (!tbody || !emptyMsg || !countEl) return;
+
+      countEl.textContent = roundHistory.length;
+      pmColHeader.classList.toggle('hidden', !isHost);
+      tbody.innerHTML = '';
+
+      if (roundHistory.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+
+      emptyMsg.classList.add('hidden');
+
+      roundHistory.slice().reverse().forEach(entry => {
+        const tr = document.createElement('tr');
+        const idBadge = entry.shortId
+          ? ` <span class="player-id-tag">ID: ${escapeHtml(entry.shortId)}</span>`
+          : '';
+        tr.innerHTML = `
+          <td><strong>#${entry.round}</strong></td>
+          <td>🏆 <strong>${escapeHtml(entry.winner)}</strong>${idBadge}</td>
+          <td><span class="history-badge" style="border-color:#22c55e; color:#4ade80;">Cartón #${entry.cardNum}</span></td>
+          <td>${escapeHtml(entry.modeLabel)}</td>
+          <td style="color:#4ade80; font-weight:700;">${escapeHtml(entry.prize)}</td>
+          <td style="color:var(--muted);">${escapeHtml(entry.time)}</td>
+        `;
+
+        if (isHost) {
+          const tdPm = document.createElement('td');
+          const pm = hostPrivatePmLog[entry.round];
+          if (pm && (pm.bank || pm.phone || pm.idNumber)) {
+            const summary = [pm.bank, pm.phone, pm.idNumber].filter(Boolean).join(' • ');
+            const span = document.createElement('span');
+            span.style.fontSize = '0.8rem';
+            span.style.color = 'var(--gold-light)';
+            span.style.marginRight = '8px';
+            span.textContent = summary;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-secondary pm-btn';
+            btn.textContent = '📋 Copiar PM';
+            btn.onclick = () => copyWinnerPm(pm.bank, pm.phone, pm.idNumber);
+
+            tdPm.appendChild(span);
+            tdPm.appendChild(btn);
+          } else {
+            tdPm.innerHTML = '<span style="color:var(--muted); font-size:0.8rem;">Sin datos</span>';
+          }
+          tr.appendChild(tdPm);
+        }
+
+        tbody.appendChild(tr);
+      });
+    }
+
     function showWinner(winnerName, cardNum, winnerShortId, winnerPmForHost) {
       dismissMatchBanner();
       const banner = document.getElementById('winnerBanner');
@@ -2605,4 +2663,4 @@
     }
   </script>
 </body>
-</html>  
+</html>
