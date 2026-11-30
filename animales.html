@@ -686,7 +686,7 @@
       padding: 14px 0 4px;
     }
 
-    /* Modal Pago Móvil del Ganador */
+    /* Modal Pago Móvil del Ganador y Recuperar Clave */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -760,6 +760,11 @@
       <div class="form-group">
         <label>🔑 Clave Secreta de Anfitrión</label>
         <input type="password" id="hostPinInput" placeholder="Ingresa tu clave de anfitrión">
+        <div style="margin-top:6px; text-align:right;">
+          <button type="button" class="btn-secondary" style="width:auto; padding:5px 10px; font-size:0.78rem;" onclick="openPinRecoveryModal()">
+            🔄 Cambiar / Recuperar clave
+          </button>
+        </div>
       </div>
 
       <div class="form-row">
@@ -969,6 +974,30 @@
     </div>
   </div>
 
+  <!-- MODAL CAMBIAR / RECUPERAR CLAVE DE ANFITRIÓN -->
+  <div id="pinRecoveryModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>🔑 Cambiar o Recuperar Clave de Anfitrión</h3>
+      <p>Actualiza la clave guardada en este navegador o restablécela si la olvidaste.</p>
+
+      <div class="form-group">
+        <label>Clave actual (o código de respaldo)</label>
+        <input type="password" id="currentOrBackupPinInput" placeholder="Tu clave actual o código de respaldo">
+      </div>
+
+      <div class="form-group">
+        <label>Nueva clave de anfitrión</label>
+        <input type="password" id="newHostPinInput" placeholder="Escribe tu nueva clave (mín. 4 caracteres)">
+      </div>
+
+      <div class="modal-actions" style="grid-template-columns: 1fr 1fr 1fr;">
+        <button type="button" style="background:#475569;" onclick="closePinRecoveryModal()">Cancelar</button>
+        <button type="button" class="btn-secondary" onclick="resetHostPinToDefault()">Restablecer</button>
+        <button type="button" class="btn-success" onclick="saveNewHostPin()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL PAGO MÓVIL DEL GANADOR -->
   <div id="winnerPmModal" class="modal-backdrop hidden">
     <div class="modal-card">
@@ -1001,7 +1030,9 @@
     /* =========================================================================
        1. CONSTANTES Y CATÁLOGO DE 60 ANIMALES Y COSAS
        ========================================================================= */
-    const HOST_SECRET_PIN = 'CambiaEstaClave2026';
+    const DEFAULT_HOST_PIN = 'CambiaEstaClave2026';
+    const BACKUP_RECOVERY_CODE = 'RESPALDO2026';
+    const HOST_PIN_STORAGE_KEY = 'bingo_royal_animales_host_pin_v1';
 
     const THEME_CATALOG = [
       // 30 ANIMALES (IDs 1..30)
@@ -1122,7 +1153,7 @@
     let hostPaymentInfo = { bank: '', phone: '', idNumber: '' };
     let pmRevealed = false;
     let pmAutoHideTimer = null;
-    let calledItems = []; // Array de IDs (1..60) sorteados
+    let calledItems = [];
     let cardCatalog = {};
     let cardAssignments = {};
     let roomPlayers = {};
@@ -1139,8 +1170,72 @@
     const peerRateTracker = {};
 
     /* =========================================================================
-       3. UTILIDADES Y FORMATO
+       3. GESTIÓN DE CLAVE DE ANFITRIÓN Y UTILIDADES
        ========================================================================= */
+    function getActiveHostPin() {
+      try {
+        const saved = localStorage.getItem(HOST_PIN_STORAGE_KEY);
+        if (saved && saved.trim().length > 0) return saved;
+      } catch (e) {}
+      return DEFAULT_HOST_PIN;
+    }
+
+    function openPinRecoveryModal() {
+      document.getElementById('currentOrBackupPinInput').value = '';
+      document.getElementById('newHostPinInput').value = '';
+      document.getElementById('pinRecoveryModal').classList.remove('hidden');
+      document.getElementById('currentOrBackupPinInput')?.focus();
+    }
+
+    function closePinRecoveryModal() {
+      document.getElementById('pinRecoveryModal').classList.add('hidden');
+    }
+
+    function saveNewHostPin() {
+      const authInput = document.getElementById('currentOrBackupPinInput').value || '';
+      const newPin = (document.getElementById('newHostPinInput').value || '').trim();
+      const activePin = getActiveHostPin();
+
+      if (authInput !== activePin && authInput !== BACKUP_RECOVERY_CODE) {
+        alert('❌ Debes ingresar tu clave actual o el código de respaldo para cambiarla.');
+        return;
+      }
+      if (newPin.length < 4) {
+        alert('❌ La nueva clave debe tener al menos 4 caracteres.');
+        return;
+      }
+
+      try {
+        localStorage.setItem(HOST_PIN_STORAGE_KEY, newPin);
+      } catch (e) {}
+
+      if (document.getElementById('hostPinInput')) {
+        document.getElementById('hostPinInput').value = newPin;
+      }
+      closePinRecoveryModal();
+      alert('✅ Clave de anfitrión actualizada en este navegador.');
+    }
+
+    function resetHostPinToDefault() {
+      const authInput = document.getElementById('currentOrBackupPinInput').value || '';
+      const activePin = getActiveHostPin();
+
+      if (authInput !== activePin && authInput !== BACKUP_RECOVERY_CODE) {
+        alert('❌ Ingresa tu clave actual o el código de respaldo para restablecerla.');
+        return;
+      }
+
+      try {
+        localStorage.removeItem(HOST_PIN_STORAGE_KEY);
+      } catch (e) {}
+
+      if (document.getElementById('hostPinInput')) {
+        document.getElementById('hostPinInput').value = '';
+      }
+      closePinRecoveryModal();
+      alert('✅ Clave restablecida a la clave predeterminada del archivo.');
+    }
+
     function sanitizeText(str, maxLen = 40) {
       return String(str || '').trim().slice(0, maxLen);
     }
@@ -1369,6 +1464,7 @@
       Object.keys(peerRateTracker).forEach(k => delete peerRateTracker[k]);
 
       closeWinnerPmModal();
+      closePinRecoveryModal();
       setLobbyButtonsBusy(false);
       hideDiagnostic();
       document.getElementById('hostControls').classList.add('hidden');
@@ -1577,7 +1673,7 @@
 
     function createRoom() {
       const enteredPin = document.getElementById('hostPinInput')?.value || '';
-      if (enteredPin !== HOST_SECRET_PIN) {
+      if (enteredPin !== getActiveHostPin()) {
         showDiagnostic(
           'error',
           'Acceso denegado',
