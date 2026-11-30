@@ -1177,7 +1177,7 @@
         const saved = localStorage.getItem(HOST_PIN_STORAGE_KEY);
         if (saved && saved.trim().length > 0) return saved;
       } catch (e) {}
-      return DEFAULT_HOST_PIN;
+      return DEFAULT_HOST_PIN= "2131";
     }
 
     function openPinRecoveryModal() {
@@ -1196,7 +1196,7 @@
       const newPin = (document.getElementById('newHostPinInput').value || '').trim();
       const activePin = getActiveHostPin();
 
-      if (authInput !== activePin && authInput !== BACKUP_RECOVERY_CODE) {
+      if (authInput !== activePin && authInput !== BACKUP_RECOVERY_CODE= "2131") {
         alert('❌ Debes ingresar tu clave actual o el código de respaldo para cambiarla.');
         return;
       }
