@@ -759,7 +759,7 @@
 
       <div class="form-group">
         <label>🔑 Clave Secreta de Anfitrión</label>
-        <input type="password" id="hostPinInput" placeholder="2131">
+        <input type="password" id="hostPinInput" placeholder="Ingresa tu clave de anfitrión">
         <div style="margin-top:6px; text-align:right;">
           <button type="button" class="btn-secondary" style="width:auto; padding:5px 10px; font-size:0.78rem;" onclick="openPinRecoveryModal()">
             🔄 Cambiar / Recuperar clave
@@ -1030,8 +1030,8 @@
     /* =========================================================================
        1. CONSTANTES Y CATÁLOGO DE 60 ANIMALES Y COSAS
        ========================================================================= */
-    const DEFAULT_HOST_PIN = 'CambiaEstaClave2026';
-    const BACKUP_RECOVERY_CODE = 'RESPALDO2026';
+    const DEFAULT_HOST_PIN = 'D2131s';
+    const BACKUP_RECOVERY_CODE = 'D2580d';
     const HOST_PIN_STORAGE_KEY = 'bingo_royal_animales_host_pin_v1';
 
     const THEME_CATALOG = [
@@ -1177,7 +1177,7 @@
         const saved = localStorage.getItem(HOST_PIN_STORAGE_KEY);
         if (saved && saved.trim().length > 0) return saved;
       } catch (e) {}
-      return DEFAULT_HOST_PIN= "2131";
+      return DEFAULT_HOST_PIN;
     }
 
     function openPinRecoveryModal() {
@@ -1196,7 +1196,7 @@
       const newPin = (document.getElementById('newHostPinInput').value || '').trim();
       const activePin = getActiveHostPin();
 
-      if (authInput !== activePin && authInput !== BACKUP_RECOVERY_CODE= "2131") {
+      if (authInput !== activePin && authInput !== BACKUP_RECOVERY_CODE) {
         alert('❌ Debes ingresar tu clave actual o el código de respaldo para cambiarla.');
         return;
       }
