@@ -1117,7 +1117,21 @@
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:global.stun.twilio.com:3478' }
+          {
+            urls: 'turn:openrelay.metered.ca:80',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          }
         ]
       }
     };
@@ -1499,7 +1513,6 @@
         prizeText,
         ticketPriceText,
         hostPaymentInfo,
-        cardCatalog,
         cardAssignments,
         roomPlayers,
         roundWinnerDeclared,
@@ -1507,6 +1520,18 @@
         winningPeerId,
         roundHistory
       };
+    }
+
+    function sendStateWithRetries(conn) {
+      if (!conn) return;
+      const delays = [0, 600, 1500];
+      delays.forEach(ms => {
+        setTimeout(() => {
+          if (conn && conn.open) {
+            try { conn.send(buildHostStatePayload()); } catch (e) {}
+          }
+        }, ms);
+      });
     }
 
     function attemptHostPeerProfile(profileIndex) {
@@ -1597,16 +1622,15 @@
         renderPlayersRoster();
 
         conn.on('open', () => {
-          conn.send(buildHostStatePayload());
-          setTimeout(() => {
-            if (conn.open) conn.send(buildHostStatePayload());
-          }, 600);
+          sendStateWithRetries(conn);
           broadcast({ type: 'ROSTER_UPDATE', roomPlayers, cardAssignments });
         });
 
         conn.on('data', (data) => {
           if (!data || typeof data !== 'object') return;
-          if (data.type === 'REGISTER_PLAYER') {
+          if (data.type === 'REQUEST_STATE') {
+            if (conn.open) conn.send(buildHostStatePayload());
+          } else if (data.type === 'REGISTER_PLAYER') {
             const cleanPlayerName = sanitizeText(data.playerName, 18) || 'Jugador';
             roomPlayers[conn.peer] = {
               peerId: conn.peer,
@@ -1614,6 +1638,7 @@
               name: cleanPlayerName,
               isHost: false
             };
+            if (conn.open) conn.send(buildHostStatePayload());
             renderPlayersRoster();
             broadcast({ type: 'ROSTER_UPDATE', roomPlayers, cardAssignments });
           } else if (data.type === 'REQUEST_CARD') {
@@ -1771,6 +1796,7 @@
             }
           };
           startGameUI();
+          hostConn.send({ type: 'REQUEST_STATE' });
           hostConn.send({
             type: 'REGISTER_PLAYER',
             playerName: myName
@@ -1780,6 +1806,12 @@
             playerName: myName,
             desiredCardNum: null
           });
+          setTimeout(() => {
+            if (hostConn && hostConn.open && myCards.length === 0) {
+              hostConn.send({ type: 'REQUEST_STATE' });
+              hostConn.send({ type: 'REQUEST_CARD', playerName: myName, desiredCardNum: null });
+            }
+          }, 1200);
         });
 
         hostConn.on('data', (data) => {
@@ -1794,7 +1826,6 @@
             prizeText = data.prizeText || 'Por definir';
             ticketPriceText = data.ticketPriceText || 'Gratis';
             hostPaymentInfo = data.hostPaymentInfo || { bank: '', phone: '', idNumber: '' };
-            cardCatalog = data.cardCatalog || {};
             cardAssignments = data.cardAssignments || {};
             if (data.roomPlayers) roomPlayers = data.roomPlayers;
             roundWinnerDeclared = Boolean(data.roundWinnerDeclared);
