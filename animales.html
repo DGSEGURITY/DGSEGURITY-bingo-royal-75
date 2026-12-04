@@ -260,7 +260,7 @@
       color: var(--gold-light);
     }
 
-    /* Aviso de Inicio de Siguiente Partido */
+    /* Avisos de Partido, Cartón Completo y Pago Realizado */
     .match-start-banner {
       background: linear-gradient(135deg, rgba(37, 99, 235, 0.92), rgba(15, 23, 42, 0.96));
       border: 1px solid rgba(253, 230, 138, 0.65);
@@ -276,6 +276,16 @@
       box-shadow: 0 10px 25px rgba(37, 99, 235, 0.25);
       animation: pop 0.28s ease;
     }
+    .match-start-banner.alert-ready {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.95), rgba(120, 53, 15, 0.96));
+      border-color: #fef08a;
+      box-shadow: 0 10px 25px rgba(245, 158, 11, 0.35);
+    }
+    .match-start-banner.paid-alert {
+      background: linear-gradient(135deg, rgba(5, 150, 105, 0.95), rgba(6, 78, 59, 0.96));
+      border-color: #6ee7b7;
+      box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+    }
     .match-start-text {
       font-weight: 700;
       font-size: 1rem;
@@ -287,6 +297,18 @@
       border-radius: 8px;
       background: rgba(15, 23, 42, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .ready-bingo-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.35;
+      text-align: center;
     }
 
     /* Info Premio, Valor, Cartones y Pote Acumulado */
@@ -361,6 +383,26 @@
       padding: 5px 10px;
       border-radius: 8px;
       color: var(--gold-light);
+    }
+    .pm-paid-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: rgba(22, 163, 74, 0.25);
+      color: #86efac;
+      border: 1px solid #22c55e;
+    }
+    .pm-pending-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.5);
     }
 
     /* Layout Juego */
@@ -913,6 +955,7 @@
             </select>
           </div>
           <button class="btn-accent" id="drawBtn" onclick="drawNumber()">🎲 Sacar Figura</button>
+          <div id="readyBingoAlertBox" class="ready-bingo-box hidden"></div>
           <button style="margin-top:8px; background:#475569; font-size:0.85rem;" onclick="resetGame()">📢 Iniciar Siguiente Partido</button>
         </div>
 
@@ -952,7 +995,7 @@
     <div class="history-panel">
       <div class="history-header">
         <h3>🏅 Historial de Partidos Ganados (<span id="historyCount">0</span>)</h3>
-        <span style="font-size:0.8rem; color:var(--muted);">Registro de ganadores de esta sesión</span>
+        <span style="font-size:0.8rem; color:var(--muted);">Registro de ganadores y estado de Pago Móvil</span>
       </div>
       <div class="history-table-wrap">
         <table class="history-table" id="historyTable">
@@ -963,8 +1006,9 @@
               <th>Cartón</th>
               <th>Modalidad</th>
               <th>Premio</th>
+              <th>Pago Móvil</th>
               <th>Hora</th>
-              <th id="historyPmColHeader" class="hidden">Pago Móvil (Anfitrión)</th>
+              <th id="historyPmColHeader" class="hidden">Datos PM (Anfitrión)</th>
             </tr>
           </thead>
           <tbody id="historyTableBody"></tbody>
@@ -1177,8 +1221,11 @@
     let roundWinnerDeclared = false;
     let winningCardNum = null;
     let winningPeerId = null;
+    let winningRoundNum = null;
     let roundHistory = [];
     let hostPrivatePmLog = {};
+    let readyBingoCardNums = [];
+    let lastAnnouncedReadyKey = '';
     let autoMark = false;
     let voiceEnabled = true;
     const peerRateTracker = {};
@@ -1423,8 +1470,11 @@
       roundWinnerDeclared = false;
       winningCardNum = null;
       winningPeerId = null;
+      winningRoundNum = null;
       roundHistory = [];
       hostPrivatePmLog = {};
+      readyBingoCardNums = [];
+      lastAnnouncedReadyKey = '';
       pmRevealed = false;
     }
 
@@ -1471,8 +1521,11 @@
       roundWinnerDeclared = false;
       winningCardNum = null;
       winningPeerId = null;
+      winningRoundNum = null;
       roundHistory = [];
       hostPrivatePmLog = {};
+      readyBingoCardNums = [];
+      lastAnnouncedReadyKey = '';
       hostPaymentInfo = { bank: '', phone: '', idNumber: '' };
       pmRevealed = false;
       Object.keys(peerRateTracker).forEach(k => delete peerRateTracker[k]);
@@ -1483,6 +1536,7 @@
       hideDiagnostic();
       document.getElementById('hostControls').classList.add('hidden');
       document.getElementById('matchStartBanner').classList.add('hidden');
+      document.getElementById('readyBingoAlertBox').classList.add('hidden');
       document.getElementById('hostPmBanner').classList.add('hidden');
       document.getElementById('hostPmBanner').innerHTML = '';
       document.getElementById('winnerBanner').classList.add('hidden');
@@ -1518,7 +1572,9 @@
         roundWinnerDeclared,
         winningCardNum,
         winningPeerId,
-        roundHistory
+        winningRoundNum,
+        roundHistory,
+        readyBingoCardNums
       };
     }
 
@@ -1606,7 +1662,8 @@
         document.getElementById('hostSeriesSelect').value = String(seriesTarget);
         document.getElementById('hostPotStepInput').value = String(potStepAmount);
         requestNextAvailableCard();
-        showMatchStartBanner(null, false);
+        evaluateCompletedCardsLock(false);
+        showMatchStartBanner(null, false, 'normal');
       });
 
       peer.on('connection', (conn) => {
@@ -1668,6 +1725,7 @@
           clientConns = clientConns.filter(c => c !== conn);
           renderPlayersRoster();
           updateEconomyLabels();
+          evaluateCompletedCardsLock(false);
           broadcast({ type: 'ROSTER_UPDATE', roomPlayers, cardAssignments });
           broadcast({ type: 'ASSIGNMENTS', cardAssignments });
           renderCardCatalogDropdown();
@@ -1831,7 +1889,9 @@
             roundWinnerDeclared = Boolean(data.roundWinnerDeclared);
             winningCardNum = data.winningCardNum ? Number(data.winningCardNum) : null;
             winningPeerId = data.winningPeerId || null;
+            winningRoundNum = data.winningRoundNum ? Number(data.winningRoundNum) : null;
             roundHistory = Array.isArray(data.roundHistory) ? data.roundHistory : [];
+            readyBingoCardNums = Array.isArray(data.readyBingoCardNums) ? data.readyBingoCardNums : [];
             updateRoundPill();
             updateModeLabel();
             updateEconomyLabels();
@@ -1841,6 +1901,13 @@
             renderRoundHistory();
             renderCards();
             renderMasterBoard();
+            updateReadyBingoUi();
+            if (roundWinnerDeclared) {
+              const latestWin = roundHistory.find(h => h.round === (winningRoundNum || currentRound)) || roundHistory[roundHistory.length - 1];
+              if (latestWin) {
+                showWinner(latestWin.winner, latestWin.cardNum, latestWin.shortId, null, Boolean(latestWin.pmPaid));
+              }
+            }
             if (calledItems.length) {
               updateLastDrawnItem(calledItems[calledItems.length - 1], false);
             }
@@ -1851,7 +1918,9 @@
             renderCardCatalogDropdown();
           } else if (data.type === 'MODE_CHANGE') {
             gameMode = data.gameMode;
+            readyBingoCardNums = Array.isArray(data.readyBingoCardNums) ? data.readyBingoCardNums : [];
             updateModeLabel();
+            updateReadyBingoUi();
           } else if (data.type === 'SERIES_UPDATE') {
             seriesTarget = Number(data.seriesTarget) || 0;
             accumulatedPot = Number(data.accumulatedPot) || 0;
@@ -1876,13 +1945,24 @@
             renderCardCatalogDropdown();
           } else if (data.type === 'ITEM_DRAWN') {
             calledItems = Array.isArray(data.calledItems) ? data.calledItems : [];
+            readyBingoCardNums = Array.isArray(data.readyBingoCardNums) ? data.readyBingoCardNums : [];
             updateLastDrawnItem(data.itemId, true);
             renderMasterBoard();
+            updateReadyBingoUi();
+            if (readyBingoCardNums.length > 0) {
+              showMatchStartBanner(
+                `🛑 ¡Cartón completo detectado (#${readyBingoCardNums.join(', #')})! Sorteo pausado: quien tenga la jugada debe presionar ¡BINGO!.`,
+                false,
+                'alert-ready'
+              );
+            }
             if (autoMark) syncAutoMark();
           } else if (data.type === 'WINNER') {
             roundWinnerDeclared = true;
             winningCardNum = data.cardNum ? Number(data.cardNum) : null;
             winningPeerId = data.winnerPeerId || null;
+            winningRoundNum = data.round ? Number(data.round) : currentRound;
+            readyBingoCardNums = [];
             if (Array.isArray(data.roundHistory)) {
               roundHistory = data.roundHistory;
               renderRoundHistory();
@@ -1890,12 +1970,29 @@
             renderPlayersRoster();
             renderCardCatalogDropdown();
             renderCards();
-            showWinner(data.winner, data.cardNum, data.winnerShortId, null);
+            updateReadyBingoUi();
+            showWinner(data.winner, data.cardNum, data.winnerShortId, null, false);
+          } else if (data.type === 'PM_PAID') {
+            if (Array.isArray(data.roundHistory)) {
+              roundHistory = data.roundHistory;
+              renderRoundHistory();
+            }
+            if (winningRoundNum === Number(data.round)) {
+              const entry = roundHistory.find(h => h.round === Number(data.round));
+              if (entry) {
+                showWinner(entry.winner, entry.cardNum, entry.shortId, null, true);
+              }
+            }
+            const paidMsg = data.noticeMessage || `💸 Pago Móvil realizado al ganador del Partido #${data.round} (${data.winner || ''}).`;
+            showMatchStartBanner(paidMsg, true, 'paid-alert');
           } else if (data.type === 'RESET') {
             calledItems = [];
             roundWinnerDeclared = false;
             winningCardNum = null;
             winningPeerId = null;
+            winningRoundNum = null;
+            readyBingoCardNums = [];
+            lastAnnouncedReadyKey = '';
             if (data.currentRound) currentRound = data.currentRound;
             if (typeof data.seriesTarget === 'number') seriesTarget = data.seriesTarget;
             if (typeof data.accumulatedPot === 'number') accumulatedPot = data.accumulatedPot;
@@ -1903,13 +2000,14 @@
             updateEconomyLabels();
             renderPlayersRoster();
             renderCardCatalogDropdown();
+            updateReadyBingoUi();
             document.getElementById('winnerBanner').classList.add('hidden');
             document.getElementById('winnerPmDetails').classList.add('hidden');
             document.getElementById('winnerPmDetails').innerHTML = '';
             updateLastDrawnItem(null, false);
             renderMasterBoard();
             clearAllCardsMarks();
-            showMatchStartBanner(data.noticeMessage, true);
+            showMatchStartBanner(data.noticeMessage, true, 'normal');
           }
         });
 
@@ -1938,7 +2036,7 @@
     }
 
     /* =========================================================================
-       6. GENERACIÓN DE CARTONES DE ANIMALES Y COSAS, SORTEO Y VALIDACIÓN
+       6. GENERACIÓN DE CARTONES, DETENCIÓN POR CARTÓN COMPLETO Y PAGO MÓVIL
        ========================================================================= */
     function generateCardRows() {
       const pool = THEME_CATALOG.map(item => item.id);
@@ -1967,6 +2065,60 @@
       for (let n = 1; n <= totalCards; n++) {
         cardCatalog[n] = generateCardRows();
       }
+    }
+
+    function computeReadyBingoCards() {
+      if (!isHost || roundWinnerDeclared) return [];
+      const completed = [];
+      Object.keys(cardAssignments).forEach(numStr => {
+        const cardNum = Number(numStr);
+        const rows = cardCatalog[cardNum];
+        if (rows && checkOfficialPattern(rows, gameMode, calledItems)) {
+          completed.push(cardNum);
+        }
+      });
+      return completed.sort((a, b) => a - b);
+    }
+
+    function updateReadyBingoUi() {
+      const drawBtn = document.getElementById('drawBtn');
+      const alertBox = document.getElementById('readyBingoAlertBox');
+      const hasReady = !roundWinnerDeclared && Array.isArray(readyBingoCardNums) && readyBingoCardNums.length > 0;
+
+      if (drawBtn) {
+        drawBtn.disabled = Boolean(roundWinnerDeclared || calledItems.length >= THEME_CATALOG.length || hasReady);
+      }
+
+      if (alertBox) {
+        if (hasReady) {
+          const cardsTxt = readyBingoCardNums.map(n => `#${n}`).join(', ');
+          alertBox.innerHTML = `🛑 ¡Cartón completo en juego (${cardsTxt})! Sorteo detenido: quien tenga la jugada debe presionar <strong>¡BINGO!</strong>.`;
+          alertBox.classList.remove('hidden');
+        } else {
+          alertBox.classList.add('hidden');
+          alertBox.innerHTML = '';
+        }
+      }
+    }
+
+    function evaluateCompletedCardsLock(announceIfNew = true) {
+      if (!isHost) return [];
+      readyBingoCardNums = computeReadyBingoCards();
+      updateReadyBingoUi();
+
+      if (readyBingoCardNums.length > 0 && announceIfNew) {
+        const key = `${currentRound}:${gameMode}:${readyBingoCardNums.join(',')}`;
+        if (key !== lastAnnouncedReadyKey) {
+          lastAnnouncedReadyKey = key;
+          const cardsTxt = readyBingoCardNums.map(n => `#${n}`).join(', ');
+          const msg = `🛑 ¡Cartón completo detectado (${cardsTxt})! Se bloqueó sacar más figuras hasta que se cante ¡BINGO!.`;
+          showMatchStartBanner(msg, true, 'alert-ready');
+        }
+      } else if (readyBingoCardNums.length === 0) {
+        lastAnnouncedReadyKey = '';
+      }
+
+      return readyBingoCardNums;
     }
 
     function getPeerRateRecord(peerId) {
@@ -2104,6 +2256,7 @@
         if (targetConn && targetConn.open) targetConn.send(payload);
       }
 
+      evaluateCompletedCardsLock(true);
       broadcast({ type: 'ASSIGNMENTS', cardAssignments });
     }
 
@@ -2118,6 +2271,7 @@
       updateEconomyLabels();
       renderPlayersRoster();
       renderCardCatalogDropdown();
+      evaluateCompletedCardsLock(false);
       broadcast({ type: 'ASSIGNMENTS', cardAssignments });
     }
 
@@ -2207,7 +2361,8 @@
       if (!isHost || !['line', 'corners', 'full'].includes(newMode)) return;
       gameMode = newMode;
       updateModeLabel();
-      broadcast({ type: 'MODE_CHANGE', gameMode });
+      evaluateCompletedCardsLock(true);
+      broadcast({ type: 'MODE_CHANGE', gameMode, readyBingoCardNums });
     }
 
     function changeSeriesTarget(val) {
@@ -2237,6 +2392,8 @@
 
     function drawNumber() {
       if (!isHost || roundWinnerDeclared || calledItems.length >= THEME_CATALOG.length) return;
+      if (evaluateCompletedCardsLock(true).length > 0) return;
+
       dismissMatchBanner();
       let itemId;
       do {
@@ -2248,10 +2405,13 @@
       renderMasterBoard();
       if (autoMark) syncAutoMark();
 
+      evaluateCompletedCardsLock(true);
+
       broadcast({
         type: 'ITEM_DRAWN',
         itemId,
-        calledItems
+        calledItems,
+        readyBingoCardNums
       });
     }
 
@@ -2261,6 +2421,9 @@
       roundWinnerDeclared = false;
       winningCardNum = null;
       winningPeerId = null;
+      winningRoundNum = null;
+      readyBingoCardNums = [];
+      lastAnnouncedReadyKey = '';
       currentRound += 1;
 
       if (seriesTarget > 0) {
@@ -2276,6 +2439,7 @@
       updateEconomyLabels();
       renderPlayersRoster();
       renderCardCatalogDropdown();
+      updateReadyBingoUi();
       document.getElementById('winnerBanner').classList.add('hidden');
       document.getElementById('winnerPmDetails').classList.add('hidden');
       document.getElementById('winnerPmDetails').innerHTML = '';
@@ -2287,7 +2451,7 @@
       const potNote = seriesTarget > 0 ? ` • Pote acumulado: ${formatMoney(accumulatedPot)}` : '';
       const noticeMessage = `📢 ¡Atención! Comienza el Partido #${currentRound}${seriesNote} — Modalidad: ${MODE_NAMES[gameMode] || 'Línea'}${potNote}`;
 
-      showMatchStartBanner(noticeMessage, true);
+      showMatchStartBanner(noticeMessage, true, 'normal');
       broadcast({
         type: 'RESET',
         currentRound,
@@ -2421,6 +2585,10 @@
       roundWinnerDeclared = true;
       winningCardNum = parsedCardNum;
       winningPeerId = claimantPeerId;
+      winningRoundNum = currentRound;
+      readyBingoCardNums = [];
+      lastAnnouncedReadyKey = '';
+
       const verifiedWinnerName = assignment.playerName || fallbackName || 'Ganador';
       const winnerShortId = formatShortId(claimantPeerId);
       const cleanPm = {
@@ -2436,7 +2604,9 @@
         cardNum: parsedCardNum,
         modeLabel: MODE_NAMES[gameMode] || 'Línea',
         prize: prizeText,
-        time: getCurrentTimeLabel()
+        time: getCurrentTimeLabel(),
+        pmPaid: false,
+        pmPaidAt: ''
       };
 
       roundHistory.push(historyEntry);
@@ -2445,15 +2615,45 @@
       renderCardCatalogDropdown();
       renderRoundHistory();
       renderCards();
+      updateReadyBingoUi();
 
-      showWinner(verifiedWinnerName, parsedCardNum, winnerShortId, cleanPm);
+      showWinner(verifiedWinnerName, parsedCardNum, winnerShortId, cleanPm, false);
       broadcast({
         type: 'WINNER',
+        round: currentRound,
         winner: verifiedWinnerName,
         winnerPeerId: claimantPeerId,
         winnerShortId,
         cardNum: parsedCardNum,
         roundHistory
+      });
+    }
+
+    function markWinnerPmPaid(roundNum) {
+      if (!isHost) return;
+      const targetRound = Number(roundNum);
+      const entry = roundHistory.find(h => h.round === targetRound);
+      if (!entry || entry.pmPaid) return;
+
+      entry.pmPaid = true;
+      entry.pmPaidAt = getCurrentTimeLabel();
+
+      renderRoundHistory();
+      if (winningRoundNum === targetRound) {
+        const cleanPm = hostPrivatePmLog[targetRound] || null;
+        showWinner(entry.winner, entry.cardNum, entry.shortId, cleanPm, true);
+      }
+
+      const noticeMessage = `💸 ¡Pago Móvil realizado! Premio del Partido #${targetRound} enviado a ${entry.winner} (${entry.pmPaidAt}).`;
+      showMatchStartBanner(noticeMessage, true, 'paid-alert');
+
+      broadcast({
+        type: 'PM_PAID',
+        round: targetRound,
+        winner: entry.winner,
+        pmPaidAt: entry.pmPaidAt,
+        roundHistory,
+        noticeMessage
       });
     }
 
@@ -2502,6 +2702,7 @@
       myCards = [];
       selectedCardNum = null;
       renderCards();
+      updateReadyBingoUi();
     }
 
     function renderPlayersRoster() {
@@ -2540,10 +2741,14 @@
       });
     }
 
-    function showMatchStartBanner(customMessage, announceVoice = false) {
+    function showMatchStartBanner(customMessage, announceVoice = false, variant = 'normal') {
       const banner = document.getElementById('matchStartBanner');
       const textEl = document.getElementById('matchStartText');
       if (!banner || !textEl) return;
+
+      banner.className = 'match-start-banner';
+      if (variant === 'alert-ready') banner.classList.add('alert-ready');
+      if (variant === 'paid-alert') banner.classList.add('paid-alert');
 
       const seriesLabel = seriesTarget > 0 ? ` de ${seriesTarget}` : '';
       const modeLabel = MODE_NAMES[gameMode] || 'Línea';
@@ -2559,7 +2764,7 @@
       }, 9000);
 
       if (announceVoice) {
-        speak(`Atención. Inicia el partido ${currentRound}${seriesTarget > 0 ? ` de ${seriesTarget}` : ''}. Modalidad ${modeLabel}`);
+        speak(msg.replace(/[📢🛑💸•]/g, ''));
       }
     }
 
@@ -2828,12 +3033,18 @@
         const idBadge = entry.shortId
           ? ` <span class="player-id-tag">ID: ${escapeHtml(entry.shortId)}</span>`
           : '';
+
+        const pmStatusHtml = entry.pmPaid
+          ? `<span class="pm-paid-badge">✅ Pagado${entry.pmPaidAt ? ` (${escapeHtml(entry.pmPaidAt)})` : ''}</span>`
+          : `<span class="pm-pending-badge">⏳ Pendiente</span>`;
+
         tr.innerHTML = `
           <td><strong>#${entry.round}</strong></td>
           <td>🏆 <strong>${escapeHtml(entry.winner)}</strong>${idBadge}</td>
           <td><span class="history-badge" style="border-color:#22c55e; color:#4ade80;">Cartón #${entry.cardNum}</span></td>
           <td>${escapeHtml(entry.modeLabel)}</td>
           <td style="color:#4ade80; font-weight:700;">${escapeHtml(entry.prize)}</td>
+          <td>${pmStatusHtml}</td>
           <td style="color:var(--muted);">${escapeHtml(entry.time)}</td>
         `;
 
@@ -2848,17 +3059,28 @@
             span.style.marginRight = '8px';
             span.textContent = summary;
 
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'btn-secondary pm-btn';
-            btn.textContent = '📋 Copiar PM';
-            btn.onclick = () => copyWinnerPm(pm.bank, pm.phone, pm.idNumber);
+            const btnCopy = document.createElement('button');
+            btnCopy.type = 'button';
+            btnCopy.className = 'btn-secondary pm-btn';
+            btnCopy.textContent = '📋 Copiar';
+            btnCopy.onclick = () => copyWinnerPm(pm.bank, pm.phone, pm.idNumber);
 
             tdPm.appendChild(span);
-            tdPm.appendChild(btn);
+            tdPm.appendChild(btnCopy);
           } else {
             tdPm.innerHTML = '<span style="color:var(--muted); font-size:0.8rem;">Sin datos</span>';
           }
+
+          if (!entry.pmPaid) {
+            const btnPaid = document.createElement('button');
+            btnPaid.type = 'button';
+            btnPaid.className = 'btn-success pm-btn';
+            btnPaid.style.marginLeft = '6px';
+            btnPaid.textContent = '💸 Marcar Pagado';
+            btnPaid.onclick = () => markWinnerPmPaid(entry.round);
+            tdPm.appendChild(btnPaid);
+          }
+
           tr.appendChild(tdPm);
         }
 
@@ -2866,38 +3088,69 @@
       });
     }
 
-    function showWinner(winnerName, cardNum, winnerShortId, winnerPmForHost) {
+    function showWinner(winnerName, cardNum, winnerShortId, winnerPmForHost, isPmPaid = false) {
       dismissMatchBanner();
       const banner = document.getElementById('winnerBanner');
       const titleEl = document.getElementById('winnerTitleText');
       const pmBox = document.getElementById('winnerPmDetails');
 
+      const activeRoundNum = winningRoundNum || currentRound;
       const idLabel = winnerShortId ? ` [ID: ${winnerShortId}]` : '';
       const cardLabel = cardNum ? ` con el Cartón #${cardNum}` : '';
-      titleEl.textContent = `🎉 ¡BINGO! Ganador Partido #${currentRound}: ${winnerName.toUpperCase()}${idLabel}${cardLabel} • Premio: ${prizeText} 🎉`;
+      const paidTag = isPmPaid ? ' • 💸 Pago Móvil Realizado' : '';
+      titleEl.textContent = `🎉 ¡BINGO! Ganador Partido #${activeRoundNum}: ${winnerName.toUpperCase()}${idLabel}${cardLabel} • Premio: ${prizeText}${paidTag} 🎉`;
 
-      if (isHost && winnerPmForHost && (winnerPmForHost.bank || winnerPmForHost.phone || winnerPmForHost.idNumber)) {
-        const parts = ['<span>🔒 Pago Móvil del Ganador (solo anfitrión):</span>'];
-        if (winnerPmForHost.bank) parts.push(`<span class="pm-chip">🏦 ${escapeHtml(winnerPmForHost.bank)}</span>`);
-        if (winnerPmForHost.phone) parts.push(`<span class="pm-chip">📞 ${escapeHtml(winnerPmForHost.phone)}</span>`);
-        if (winnerPmForHost.idNumber) parts.push(`<span class="pm-chip">🪪 ${escapeHtml(winnerPmForHost.idNumber)}</span>`);
+      if (isHost) {
+        const parts = [];
+        const hasPmData = Boolean(winnerPmForHost && (winnerPmForHost.bank || winnerPmForHost.phone || winnerPmForHost.idNumber));
 
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn-secondary pm-btn';
-        btn.textContent = '📋 Copiar datos';
-        btn.onclick = () => copyWinnerPm(winnerPmForHost.bank, winnerPmForHost.phone, winnerPmForHost.idNumber);
+        if (hasPmData) {
+          parts.push('<span>🔒 Pago Móvil del Ganador (solo anfitrión):</span>');
+          if (winnerPmForHost.bank) parts.push(`<span class="pm-chip">🏦 ${escapeHtml(winnerPmForHost.bank)}</span>`);
+          if (winnerPmForHost.phone) parts.push(`<span class="pm-chip">📞 ${escapeHtml(winnerPmForHost.phone)}</span>`);
+          if (winnerPmForHost.idNumber) parts.push(`<span class="pm-chip">🪪 ${escapeHtml(winnerPmForHost.idNumber)}</span>`);
+        }
 
         pmBox.innerHTML = parts.join('');
-        pmBox.appendChild(btn);
+
+        if (hasPmData) {
+          const btnCopy = document.createElement('button');
+          btnCopy.type = 'button';
+          btnCopy.className = 'btn-secondary pm-btn';
+          btnCopy.textContent = '📋 Copiar datos';
+          btnCopy.onclick = () => copyWinnerPm(winnerPmForHost.bank, winnerPmForHost.phone, winnerPmForHost.idNumber);
+          pmBox.appendChild(btnCopy);
+        }
+
+        if (!isPmPaid) {
+          const btnPaid = document.createElement('button');
+          btnPaid.type = 'button';
+          btnPaid.className = 'btn-accent pm-btn';
+          btnPaid.textContent = '💸 Avisar Pago Móvil Realizado';
+          btnPaid.onclick = () => markWinnerPmPaid(activeRoundNum);
+          pmBox.appendChild(btnPaid);
+        } else {
+          const paidChip = document.createElement('span');
+          paidChip.className = 'pm-paid-badge';
+          paidChip.textContent = '✅ Pago Móvil Notificado';
+          pmBox.appendChild(paidChip);
+        }
+
         pmBox.classList.remove('hidden');
       } else {
-        pmBox.classList.add('hidden');
-        pmBox.innerHTML = '';
+        if (isPmPaid) {
+          pmBox.innerHTML = '<span class="pm-paid-badge">💸 El anfitrión ya realizó el Pago Móvil de este premio</span>';
+          pmBox.classList.remove('hidden');
+        } else {
+          pmBox.classList.add('hidden');
+          pmBox.innerHTML = '';
+        }
       }
 
       banner.classList.remove('hidden');
-      speak(`¡Bingo! El ganador del partido ${currentRound} es ${winnerName}`);
+      if (!isPmPaid) {
+        speak(`¡Bingo! El ganador del partido ${activeRoundNum} es ${winnerName}`);
+      }
     }
   </script>
 </body>
