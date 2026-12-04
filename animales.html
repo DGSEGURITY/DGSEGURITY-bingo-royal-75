@@ -310,6 +310,19 @@
       line-height: 1.35;
       text-align: center;
     }
+    .auto-draw-box {
+      background: #0b1120;
+      border: 1px solid #26344f;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .auto-draw-status {
+      font-size: 0.78rem;
+      color: #93c5fd;
+      margin-top: 6px;
+      text-align: center;
+    }
 
     /* Info Premio, Valor, Cartones y Pote Acumulado */
     .economy-bar {
@@ -944,6 +957,22 @@
             <input type="number" id="hostPotStepInput" value="5" min="0" max="10000" step="1" onchange="updatePotStep(this.value)" style="padding:7px 9px; font-size:0.88rem;">
           </div>
 
+          <div class="auto-draw-box">
+            <label for="drawCadenceSelect" style="font-size:0.78rem; color:var(--gold-light); margin-bottom:4px;">
+              ⏱️ Ritmo de sorteo (Manual / Automático):
+            </label>
+            <select id="drawCadenceSelect" onchange="changeDrawCadence(this.value)" style="padding:7px 9px; font-size:0.88rem;">
+              <option value="manual">✋ Manual (tú pulsas Sacar Figura)</option>
+              <option value="5">⚡ Automático cada 5 seg</option>
+              <option value="7">⚡ Automático cada 7 seg</option>
+              <option value="10">⚡ Automático cada 10 seg</option>
+            </select>
+            <button type="button" id="toggleAutoPauseBtn" class="btn-secondary hidden" style="margin-top:8px; padding:7px 10px; font-size:0.84rem;" onclick="toggleAutoDrawPause()">
+              ⏸️ Pausar sorteo automático
+            </button>
+            <div id="autoDrawStatusText" class="auto-draw-status">Modo actual: Manual</div>
+          </div>
+
           <div style="margin-bottom:10px;">
             <label for="hostModeSelect" style="font-size:0.8rem; color:var(--muted); margin-bottom:4px;">
               Modalidad del partido:
@@ -1226,6 +1255,9 @@
     let hostPrivatePmLog = {};
     let readyBingoCardNums = [];
     let lastAnnouncedReadyKey = '';
+    let drawCadenceMode = 'manual';
+    let autoDrawPaused = false;
+    let autoDrawTimer = null;
     let autoMark = false;
     let voiceEnabled = true;
     const peerRateTracker = {};
@@ -1475,10 +1507,13 @@
       hostPrivatePmLog = {};
       readyBingoCardNums = [];
       lastAnnouncedReadyKey = '';
+      drawCadenceMode = 'manual';
+      autoDrawPaused = false;
       pmRevealed = false;
     }
 
     function logoutSession() {
+      stopAutoDrawTimer();
       clearConnectTimeout();
       if (hostConn) {
         try { hostConn.close(); } catch (e) {}
@@ -1526,6 +1561,8 @@
       hostPrivatePmLog = {};
       readyBingoCardNums = [];
       lastAnnouncedReadyKey = '';
+      drawCadenceMode = 'manual';
+      autoDrawPaused = false;
       hostPaymentInfo = { bank: '', phone: '', idNumber: '' };
       pmRevealed = false;
       Object.keys(peerRateTracker).forEach(k => delete peerRateTracker[k]);
@@ -1661,8 +1698,10 @@
         document.getElementById('hostModeSelect').value = gameMode;
         document.getElementById('hostSeriesSelect').value = String(seriesTarget);
         document.getElementById('hostPotStepInput').value = String(potStepAmount);
+        document.getElementById('drawCadenceSelect').value = drawCadenceMode;
         requestNextAvailableCard();
         evaluateCompletedCardsLock(false);
+        syncAutoDrawSchedule();
         showMatchStartBanner(null, false, 'normal');
       });
 
@@ -1726,6 +1765,7 @@
           renderPlayersRoster();
           updateEconomyLabels();
           evaluateCompletedCardsLock(false);
+          syncAutoDrawSchedule();
           broadcast({ type: 'ROSTER_UPDATE', roomPlayers, cardAssignments });
           broadcast({ type: 'ASSIGNMENTS', cardAssignments });
           renderCardCatalogDropdown();
@@ -2036,7 +2076,7 @@
     }
 
     /* =========================================================================
-       6. GENERACIÓN DE CARTONES, DETENCIÓN POR CARTÓN COMPLETO Y PAGO MÓVIL
+       6. GENERACIÓN DE CARTONES, MODO AUTO/MANUAL, BLOQUEO Y PAGO MÓVIL
        ========================================================================= */
     function generateCardRows() {
       const pool = THEME_CATALOG.map(item => item.id);
@@ -2065,6 +2105,93 @@
       for (let n = 1; n <= totalCards; n++) {
         cardCatalog[n] = generateCardRows();
       }
+    }
+
+    function stopAutoDrawTimer() {
+      if (autoDrawTimer) {
+        clearInterval(autoDrawTimer);
+        autoDrawTimer = null;
+      }
+    }
+
+    function canRunAutoDrawNow() {
+      if (!isHost) return false;
+      if (drawCadenceMode === 'manual' || autoDrawPaused) return false;
+      if (roundWinnerDeclared) return false;
+      if (calledItems.length >= THEME_CATALOG.length) return false;
+      if (Array.isArray(readyBingoCardNums) && readyBingoCardNums.length > 0) return false;
+      return true;
+    }
+
+    function updateAutoDrawUi() {
+      const selectEl = document.getElementById('drawCadenceSelect');
+      const pauseBtn = document.getElementById('toggleAutoPauseBtn');
+      const statusEl = document.getElementById('autoDrawStatusText');
+
+      if (selectEl && selectEl.value !== drawCadenceMode) {
+        selectEl.value = drawCadenceMode;
+      }
+
+      if (!pauseBtn || !statusEl) return;
+
+      if (drawCadenceMode === 'manual') {
+        pauseBtn.classList.add('hidden');
+        statusEl.textContent = 'Modo actual: Manual';
+        statusEl.style.color = '#93c5fd';
+        return;
+      }
+
+      pauseBtn.classList.remove('hidden');
+      pauseBtn.textContent = autoDrawPaused ? '▶️ Reanudar sorteo automático' : '⏸️ Pausar sorteo automático';
+
+      const sec = Number(drawCadenceMode);
+      if (roundWinnerDeclared) {
+        statusEl.textContent = 'Automático detenido: ronda finalizada';
+        statusEl.style.color = '#86efac';
+      } else if (readyBingoCardNums.length > 0) {
+        statusEl.textContent = 'Automático pausado: cartón completo pendiente';
+        statusEl.style.color = '#fde047';
+      } else if (calledItems.length >= THEME_CATALOG.length) {
+        statusEl.textContent = 'Automático finalizado: 60/60 figuras salidas';
+        statusEl.style.color = '#cbd5e1';
+      } else if (autoDrawPaused) {
+        statusEl.textContent = `Automático (${sec}s): en pausa`;
+        statusEl.style.color = '#fde68a';
+      } else {
+        statusEl.textContent = `Automático activo: cada ${sec} seg`;
+        statusEl.style.color = '#4ade80';
+      }
+    }
+
+    function syncAutoDrawSchedule() {
+      stopAutoDrawTimer();
+      updateAutoDrawUi();
+      if (!canRunAutoDrawNow()) return;
+
+      const seconds = parseInt(drawCadenceMode, 10);
+      if (!seconds || seconds < 2) return;
+
+      autoDrawTimer = setInterval(() => {
+        if (!canRunAutoDrawNow()) {
+          stopAutoDrawTimer();
+          updateAutoDrawUi();
+          return;
+        }
+        drawNumber();
+      }, seconds * 1000);
+    }
+
+    function changeDrawCadence(val) {
+      if (!isHost) return;
+      drawCadenceMode = ['5', '7', '10'].includes(String(val)) ? String(val) : 'manual';
+      autoDrawPaused = false;
+      syncAutoDrawSchedule();
+    }
+
+    function toggleAutoDrawPause() {
+      if (!isHost || drawCadenceMode === 'manual') return;
+      autoDrawPaused = !autoDrawPaused;
+      syncAutoDrawSchedule();
     }
 
     function computeReadyBingoCards() {
@@ -2099,6 +2226,8 @@
           alertBox.innerHTML = '';
         }
       }
+
+      updateAutoDrawUi();
     }
 
     function evaluateCompletedCardsLock(announceIfNew = true) {
@@ -2106,15 +2235,19 @@
       readyBingoCardNums = computeReadyBingoCards();
       updateReadyBingoUi();
 
-      if (readyBingoCardNums.length > 0 && announceIfNew) {
-        const key = `${currentRound}:${gameMode}:${readyBingoCardNums.join(',')}`;
-        if (key !== lastAnnouncedReadyKey) {
-          lastAnnouncedReadyKey = key;
-          const cardsTxt = readyBingoCardNums.map(n => `#${n}`).join(', ');
-          const msg = `🛑 ¡Cartón completo detectado (${cardsTxt})! Se bloqueó sacar más figuras hasta que se cante ¡BINGO!.`;
-          showMatchStartBanner(msg, true, 'alert-ready');
+      if (readyBingoCardNums.length > 0) {
+        stopAutoDrawTimer();
+        updateAutoDrawUi();
+        if (announceIfNew) {
+          const key = `${currentRound}:${gameMode}:${readyBingoCardNums.join(',')}`;
+          if (key !== lastAnnouncedReadyKey) {
+            lastAnnouncedReadyKey = key;
+            const cardsTxt = readyBingoCardNums.map(n => `#${n}`).join(', ');
+            const msg = `🛑 ¡Cartón completo detectado (${cardsTxt})! Se bloqueó sacar más figuras hasta que se cante ¡BINGO!.`;
+            showMatchStartBanner(msg, true, 'alert-ready');
+          }
         }
-      } else if (readyBingoCardNums.length === 0) {
+      } else {
         lastAnnouncedReadyKey = '';
       }
 
@@ -2272,6 +2405,7 @@
       renderPlayersRoster();
       renderCardCatalogDropdown();
       evaluateCompletedCardsLock(false);
+      syncAutoDrawSchedule();
       broadcast({ type: 'ASSIGNMENTS', cardAssignments });
     }
 
@@ -2362,6 +2496,7 @@
       gameMode = newMode;
       updateModeLabel();
       evaluateCompletedCardsLock(true);
+      syncAutoDrawSchedule();
       broadcast({ type: 'MODE_CHANGE', gameMode, readyBingoCardNums });
     }
 
@@ -2391,7 +2526,11 @@
     }
 
     function drawNumber() {
-      if (!isHost || roundWinnerDeclared || calledItems.length >= THEME_CATALOG.length) return;
+      if (!isHost || roundWinnerDeclared || calledItems.length >= THEME_CATALOG.length) {
+        stopAutoDrawTimer();
+        updateAutoDrawUi();
+        return;
+      }
       if (evaluateCompletedCardsLock(true).length > 0) return;
 
       dismissMatchBanner();
@@ -2406,6 +2545,10 @@
       if (autoMark) syncAutoMark();
 
       evaluateCompletedCardsLock(true);
+      if (calledItems.length >= THEME_CATALOG.length) {
+        stopAutoDrawTimer();
+        updateAutoDrawUi();
+      }
 
       broadcast({
         type: 'ITEM_DRAWN',
@@ -2417,6 +2560,7 @@
 
     function resetGame() {
       if (!isHost) return;
+      stopAutoDrawTimer();
       calledItems = [];
       roundWinnerDeclared = false;
       winningCardNum = null;
@@ -2440,6 +2584,7 @@
       renderPlayersRoster();
       renderCardCatalogDropdown();
       updateReadyBingoUi();
+      syncAutoDrawSchedule();
       document.getElementById('winnerBanner').classList.add('hidden');
       document.getElementById('winnerPmDetails').classList.add('hidden');
       document.getElementById('winnerPmDetails').innerHTML = '';
@@ -2588,6 +2733,7 @@
       winningRoundNum = currentRound;
       readyBingoCardNums = [];
       lastAnnouncedReadyKey = '';
+      stopAutoDrawTimer();
 
       const verifiedWinnerName = assignment.playerName || fallbackName || 'Ganador';
       const winnerShortId = formatShortId(claimantPeerId);
