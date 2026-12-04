@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BINGO ROYAL — Animales y Cosas</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+    if (typeof Peer === 'undefined') {
+      const fallbackScript = document.createElement('script');
+      fallbackScript.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+      document.head.appendChild(fallbackScript);
+    }
+  </script>
   <style>
     :root {
       --primary: #2563eb;
@@ -75,6 +82,14 @@
       padding: 24px;
       border-radius: 18px;
       box-shadow: 0 16px 35px rgba(0,0,0,0.55);
+    }
+    .lobby-footer-actions {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .section-subtitle {
       font-size: 0.85rem;
@@ -741,7 +756,7 @@
       padding: 14px 0 4px;
     }
 
-    /* Modal Pago Móvil del Ganador y Recuperar Clave */
+    /* Modales */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -761,6 +776,11 @@
       padding: 22px;
       box-shadow: 0 20px 45px rgba(0,0,0,0.65);
     }
+    .modal-card.manual-modal-card {
+      max-width: 580px;
+      max-height: 86vh;
+      overflow-y: auto;
+    }
     .modal-card h3 {
       margin: 0 0 6px;
       color: var(--gold-light);
@@ -769,6 +789,28 @@
       margin: 0 0 14px;
       font-size: 0.88rem;
       color: var(--muted);
+    }
+    .manual-section {
+      background: #0b1120;
+      border: 1px solid #26344f;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .manual-section h4 {
+      margin: 0 0 8px;
+      font-size: 0.92rem;
+      color: var(--gold-light);
+    }
+    .manual-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .manual-list li {
+      margin-bottom: 5px;
     }
     .modal-actions {
       display: grid;
@@ -802,7 +844,10 @@
       <button id="joinRoomBtn" onclick="joinRoom()">🎟️ Entrar a la Sala</button>
     </div>
 
-    <div style="margin-top:16px; text-align:right;">
+    <div class="lobby-footer-actions">
+      <button type="button" class="btn-secondary" style="width:auto; padding:7px 12px; font-size:0.82rem;" onclick="openManualModal()">
+        📖 Manual
+      </button>
       <button type="button" class="btn-secondary" style="width:auto; padding:7px 12px; font-size:0.82rem;" onclick="toggleHostCreatorPanel()">
         🔐 Modo Anfitrión
       </button>
@@ -892,6 +937,7 @@
         <span class="status-pill" id="modeBadge">Modo: Línea</span>
         <span class="status-pill" id="playersCount">👥 1 conectado</span>
         <span class="status-pill" id="voiceToggle" style="cursor:pointer;" onclick="toggleVoice()">🔊 Voz: ON</span>
+        <span class="status-pill" style="cursor:pointer;" onclick="openManualModal()">📖 Manual</span>
         <button class="btn-logout" onclick="logoutSession()">🚪 Cerrar sesión</button>
       </div>
     </div>
@@ -1044,6 +1090,36 @@
         </table>
       </div>
       <div id="historyEmptyMsg" class="history-empty">Aún no hay partidos ganados en esta partida.</div>
+    </div>
+  </div>
+
+  <!-- MODAL MANUAL RÁPIDO -->
+  <div id="manualModal" class="modal-backdrop hidden">
+    <div class="modal-card manual-modal-card">
+      <h3>📖 Manual Rápido — BINGO ROYAL</h3>
+      <p>Guía breve para jugar y administrar salas de 60 figuras (30 animales y 30 cosas).</p>
+
+      <div class="manual-section">
+        <h4>🎟️ Para Jugadores</h4>
+        <ul class="manual-list">
+          <li><strong>Entrar:</strong> escribe tu nombre, ingresa el código de sala de 8 caracteres y pulsa <strong>Entrar a la Sala</strong>.</li>
+          <li><strong>Cartones (máx. 6):</strong> usa <strong>➕ Pedir Cartón</strong>, elige un número libre con <strong>✅ Tomar cartón</strong> o libera el último con <strong>➖ Quitar</strong>.</li>
+          <li><strong>Marcar y ganar:</strong> toca las figuras que salgan (el centro <code>FREE</code> ya viene marcado) o activa <strong>🤖 Auto-marcar</strong>. Al completar <strong>Línea</strong>, <strong>4 Esquinas</strong> o <strong>Cartón Lleno</strong>, pulsa <strong>🏆 ¡BINGO!</strong> y carga tus datos de <strong>Pago Móvil</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="manual-section">
+        <h4>🎙️ Para el Anfitrión</h4>
+        <ul class="manual-list">
+          <li><strong>Crear sala:</strong> abre <strong>🔐 Modo Anfitrión</strong>, ingresa tu clave, define modalidad, cartones, premio, valor y datos de Pago Móvil.</li>
+          <li><strong>Sorteo Manual / Automático:</strong> saca figuras con <strong>🎲 Sacar Figura</strong> o elige <strong>5s</strong>, <strong>7s</strong> o <strong>10s</strong> (con botón de pausar/reanudar).</li>
+          <li><strong>Cartón completo y Pago Móvil:</strong> si un cartón asignado completa la jugada, se bloquea sacar más figuras hasta que se cante <strong>¡BINGO!</strong>. Tras pagar el premio, pulsa <strong>💸 Avisar Pago Móvil Realizado</strong> o <strong>💸 Marcar Pagado</strong>.</li>
+        </ul>
+      </div>
+
+      <div style="text-align:right; margin-top:12px;">
+        <button type="button" class="btn-accent pm-btn" onclick="closeManualModal()">Cerrar manual</button>
+      </div>
     </div>
   </div>
 
@@ -1263,8 +1339,16 @@
     const peerRateTracker = {};
 
     /* =========================================================================
-       3. GESTIÓN DE CLAVE DE ANFITRIÓN Y UTILIDADES
+       3. GESTIÓN DE CLAVE DE ANFITRIÓN, MANUAL Y UTILIDADES
        ========================================================================= */
+    function openManualModal() {
+      document.getElementById('manualModal').classList.remove('hidden');
+    }
+
+    function closeManualModal() {
+      document.getElementById('manualModal').classList.add('hidden');
+    }
+
     function getActiveHostPin() {
       try {
         const saved = localStorage.getItem(HOST_PIN_STORAGE_KEY);
@@ -1569,6 +1653,7 @@
 
       closeWinnerPmModal();
       closePinRecoveryModal();
+      closeManualModal();
       setLobbyButtonsBusy(false);
       hideDiagnostic();
       document.getElementById('hostControls').classList.add('hidden');
