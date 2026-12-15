@@ -1,4 +1,5 @@
-<!DOCTYPE html>
+
+ <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -1834,6 +1835,7 @@
             } else {
               roomPlayers[conn.peer].name = cleanPlayerName;
             }
+            if (conn.open) conn.send(buildHostStatePayload());
             handleCardRequest(conn.peer, cleanPlayerName, data.desiredCardNum);
           } else if (data.type === 'RELEASE_CARD') {
             handleReleaseCard(conn.peer, data.cardNum);
@@ -1979,22 +1981,30 @@
             }
           };
           startGameUI();
-          hostConn.send({ type: 'REQUEST_STATE' });
-          hostConn.send({
-            type: 'REGISTER_PLAYER',
-            playerName: myName
-          });
-          hostConn.send({
-            type: 'REQUEST_CARD',
-            playerName: myName,
-            desiredCardNum: null
-          });
-          setTimeout(() => {
-            if (hostConn && hostConn.open && myCards.length === 0) {
-              hostConn.send({ type: 'REQUEST_STATE' });
-              hostConn.send({ type: 'REQUEST_CARD', playerName: myName, desiredCardNum: null });
+
+          const syncWithHost = () => {
+            if (!hostConn || !hostConn.open) return;
+            hostConn.send({ type: 'REQUEST_STATE' });
+            hostConn.send({ type: 'REGISTER_PLAYER', playerName: myName });
+            if (myCards.length === 0) {
+              hostConn.send({
+                type: 'REQUEST_CARD',
+                playerName: myName,
+                desiredCardNum: null
+              });
             }
-          }, 1200);
+          };
+
+          syncWithHost();
+          let attempts = 0;
+          const retrySync = setInterval(() => {
+            attempts += 1;
+            if (myCards.length > 0 || attempts >= 6 || !hostConn || !hostConn.open) {
+              clearInterval(retrySync);
+              return;
+            }
+            syncWithHost();
+          }, 2000);
         });
 
         hostConn.on('data', (data) => {
