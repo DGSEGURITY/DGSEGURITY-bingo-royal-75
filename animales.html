@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+    <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -66,7 +66,7 @@
     .btn-blue { background: var(--blue); color: #fff; }
     .btn-red { background: var(--red); color: #fff; }
     .btn-ghost { background: #334155; color: #fff; }
-    input[type="text"], select {
+    input[type="text"], input[type="password"], select {
       width: 100%;
       padding: 9px 11px;
       border-radius: 8px;
@@ -215,8 +215,9 @@
 
         <button type="button" id="btnAutoCanto" class="btn-ghost" onclick="toggleAutoCanto()">⏱️ Activar canto automático</button>
 
-        <details style="margin-top:8px;">
-          <summary class="small" style="cursor:pointer;">💳 Configurar Pago Móvil de esta sala</summary>
+        <details style="margin-top:8px;" open>
+          <summary class="small" style="cursor:pointer;">🔐 Acceso y Pago Móvil de esta sala</summary>
+          <input type="text" id="cfgClaveSala" placeholder="Clave de sala para jugadores (vacío = libre)" oninput="sincronizarConfigHost()" />
           <input type="text" id="cfgPmBanco" placeholder="Banco (ej. 0102 - Banco de Venezuela)" oninput="sincronizarConfigHost()" />
           <input type="text" id="cfgPmTel" placeholder="Teléfono (ej. 0414-0000000)" oninput="sincronizarConfigHost()" />
           <input type="text" id="cfgPmCedula" placeholder="CI / RIF (ej. V-00000000)" oninput="sincronizarConfigHost()" />
@@ -230,6 +231,7 @@
         <button class="btn-blue" id="btnIniciarJuego" onclick="cambiarEstadoHost('EN_JUEGO')">▶️ Iniciar partida</button>
         <button class="btn-primary" id="btnCantar" onclick="cantarBolita()">🎱 Cantar bolita</button>
       </div>
+      <button type="button" class="btn-ghost" onclick="cerrarSesionHost()">🔐 Bloquear clave de anfitrión</button>
       <button class="btn-red" onclick="finalizarSala()">🛑 Finalizar y cerrar sala</button>
 
       <div class="small" style="margin-top:10px;">Historial de bolitas:</div>
@@ -242,6 +244,8 @@
       <p class="small" style="text-align:center;">Sala: <strong id="playerRoomIdLabel" style="color:var(--gold);">—</strong></p>
       <label class="small">Tu nombre para entrar:</label>
       <input type="text" id="playerName" placeholder="Ej: Carlos, María..." />
+      <label class="small">Clave de sala (si el anfitrión la exige):</label>
+      <input type="password" id="playerRoomKey" placeholder="Déjalo vacío si es libre" />
       <button id="btnEntrarSala" class="btn-green" disabled onclick="accionBotonJugador()">Verificando...</button>
       <button id="btnContingencia" class="btn-ghost hidden" onclick="forzarEntradaJugador()">⚡ Entrar de todas formas (modo respaldo)</button>
       <p id="lobbyHint" class="small" style="text-align:center; margin-top:8px;"></p>
@@ -353,6 +357,7 @@
     const conexionesActivas = new Map();
 
     let configSalaHost = {
+      claveSala: '',
       modalidad: 'LINEA',
       modo: 'NUMEROS',
       pozo: '$20 / Bs. ref',
@@ -373,8 +378,14 @@
       }
     }
 
+    function cerrarSesionHost() {
+      sessionStorage.removeItem('br75_host_auth');
+      alert('Clave de anfitrión bloqueada para la próxima apertura.');
+    }
+
     function leerConfigHostUI() {
       configSalaHost = {
+        claveSala: (document.getElementById('cfgClaveSala')?.value || '').trim(),
         modalidad: document.getElementById('hostModalidad')?.value || 'LINEA',
         modo: document.getElementById('hostModo')?.value || 'NUMEROS',
         pozo: (document.getElementById('hostPozo')?.value || '').trim() || '—',
@@ -783,7 +794,19 @@
       alert('Referencia guardada para esta sala.');
     }
 
+    function validarAccesoJugador() {
+      const claveRequerida = (configSalaJugador.claveSala || '').trim();
+      if (!claveRequerida) return true;
+      const claveIngresada = (document.getElementById('playerRoomKey')?.value || '').trim();
+      if (claveIngresada !== claveRequerida) {
+        alert('Clave de sala incorrecta. Pídela al anfitrión.');
+        return false;
+      }
+      return true;
+    }
+
     function abrirVistaJuegoJugador() {
+      if (!validarAccesoJugador()) return;
       const nombre = (document.getElementById('playerName').value || '').trim() || 'Invitado';
       localStorage.setItem(storageKey(playerRoomId, 'nombre'), nombre);
       document.getElementById('playerNameLabel').textContent = nombre;
