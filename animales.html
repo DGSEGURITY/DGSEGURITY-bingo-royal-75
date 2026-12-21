@@ -413,87 +413,120 @@
       hint.textContent = cfg.hint;
     }
 
-    function conectarJugador(roomId) {
-      playerRoomId = roomId;
-      document.getElementById('playerRoomIdLabel').textContent = roomId;
-      mostrarVista('viewPlayerLobby');
-      actualizarUIEstadoJugador('VERIFICANDO');
+// --- EN HOST (dentro de hostPeer.on('connection', (conn) => { ... })) ---
+conn.on('open', () => {
+  conexionesActivas.set(conn.peer, conn);
+  document.getElementById('hostPlayerCount').textContent = conexionesActivas.size;
 
+  const enviarEstado = () => {
+    if (conn.open) {
+      conn.send({
+        tipo: 'ESTADO_INICIAL',
+        roomId: hostRoomId,
+        estado: estadoSalaHost,
+        jugadores: conexionesActivas.size,
+        bolitas: bolitasCantadas
+      });
+    }
+  };
+
+  enviarEstado();
+  setTimeout(enviarEstado, 600); // Refuerzo por si el cliente aún adjuntaba listeners
+  notificarEstadoHost();
+});
+
+conn.on('data', (data) => {
+  if (data && data.tipo === 'SOLICITAR_ESTADO' && conn.open) {
+    conn.send({
+      tipo: 'ESTADO_SALA',
+      roomId: hostRoomId,
+      estado: estadoSalaHost,
+      jugadores: conexionesActivas.size,
+      bolitas: bolitasCantadas
+    });
+  }
+});
+
+// --- EN JUGADOR ---
+function conectarJugador(roomId) {
+  playerRoomId = roomId;
+  document.getElementById('playerRoomIdLabel').textContent = roomId;
+  mostrarVista('viewPlayerLobby');
+  actualizarUIEstadoJugador('VERIFICANDO');
+
+  if (reintentoTimer) {
+    clearTimeout(reintentoTimer);
+    reintentoTimer = null;
+  }
+  if (playerPeer) {
+    playerPeer.destroy();
+    playerPeer = null;
+  }
+
+  let conectadoOK = false;
+  playerPeer = new Peer();
+
+  playerPeer.on('open', () => {
+    playerConn = playerPeer.connect(`${roomId}-HOST`, {
+      metadata: { roomId },
+      reliable: true
+    });
+
+    playerConn.on('open', () => {
+      conectadoOK = true;
       if (reintentoTimer) {
         clearTimeout(reintentoTimer);
         reintentoTimer = null;
       }
-      if (playerPeer) {
-        playerPeer.destroy();
+      // Si el host ya estaba activo, habilita el botón de inmediato y pide sincronía
+      if (estadoActualJugador === 'VERIFICANDO' || estadoActualJugador === 'ESPERANDO') {
+        actualizarUIEstadoJugador('ACTIVA', '· Conectando...');
       }
+      playerConn.send({ tipo: 'SOLICITAR_ESTADO', roomId });
+    });
 
-      playerPeer = new Peer();
+    playerConn.on('data', (data) => {
+      if (data.roomId && data.roomId !== playerRoomId) return;
 
-      playerPeer.on('open', () => {
-        playerConn = playerPeer.connect(`${roomId}-HOST`, {
-          metadata: { roomId }
-        });
-
-        playerConn.on('data', (data) => {
-          // Doble filtro de seguridad del lado del cliente
-          if (data.roomId && data.roomId !== playerRoomId) return;
-
-          if (data.tipo === 'ESTADO_INICIAL') {
-            localStorage.setItem(storageKey(playerRoomId, 'bolitas'), JSON.stringify(data.bolitas || []));
-            actualizarUIEstadoJugador(data.estado, `· ${data.jugadores} conectado(s)`);
-            actualizarTableroJugador(data.bolitas || []);
-          }
-
-          if (data.tipo === 'ESTADO_SALA') {
-            actualizarUIEstadoJugador(data.estado, `· ${data.jugadores} conectado(s)`);
-            if (data.estado === 'FINALIZADA') {
-              document.getElementById('playerGameBadge').textContent = '🔴 La partida ha finalizado';
-              document.getElementById('playerGameBadge').style.background = 'var(--red)';
-            }
-          }
-
-          if (data.tipo === 'NUEVA_BOLITA') {
-            localStorage.setItem(storageKey(playerRoomId, 'bolitas'), JSON.stringify(data.bolitas || []));
-            actualizarTableroJugador(data.bolitas || []);
-          }
-        });
-      });
-
-      playerPeer.on('error', (err) => {
-        if (err.type === 'peer-unavailable') {
-          actualizarUIEstadoJugador('ESPERANDO');
-          // Reintento automático cada 5 segundos
-          reintentoTimer = setTimeout(() => {
-            if (estadoActualJugador === 'ESPERANDO') conectarJugador(roomId);
-          }, 5000);
+      if (data.tipo === 'ESTADO_INICIAL' || data.tipo === 'ESTADO_SALA') {
+        if (Array.isArray(data.bolitas)) {
+          localStorage.setItem(storageKey(playerRoomId, 'bolitas'), JSON.stringify(data.bolitas));
+          actualizarTableroJugador(data.bolitas);
         }
-      });
-    }
-
-    function actualizarTableroJugador(bolitas) {
-      if (bolitas.length > 0) {
-        const ultima = bolitas[bolitas.length - 1];
-        document.getElementById('playerCurrentBall').textContent = `${letraBingo(ultima)}-${ultima}`;
+        const total = typeof data.jugadores === 'number' ? `· ${data.jugadores} conectado(s)` : '';
+        actualizarUIEstadoJugador(data.estado || 'ACTIVA', total);
       }
-      renderizarHistorial('playerHistory', bolitas);
-    }
 
-    function accionBotonJugador() {
-      if (estadoActualJugador === 'ESPERANDO') {
-        conectarJugador(playerRoomId);
-        return;
+      if (data.tipo === 'NUEVA_BOLITA') {
+        localStorage.setItem(storageKey(playerRoomId, 'bolitas'), JSON.stringify(data.bolitas || []));
+        actualizarTableroJugador(data.bolitas || []);
       }
-      if (estadoActualJugador === 'ACTIVA' || estadoActualJugador === 'EN_JUEGO') {
-        const saved = JSON.parse(localStorage.getItem(storageKey(playerRoomId, 'bolitas')) || '[]');
-        actualizarTableroJugador(saved);
-        mostrarVista('viewPlayerGame');
-      }
-    }
+    });
+  });
 
-    function salirSala() {
-      if (reintentoTimer) clearTimeout(reintentoTimer);
-      if (playerPeer) playerPeer.destroy();
-      window.location.href = window.location.pathname;
+  playerPeer.on('error', (err) => {
+    if (!conectadoOK && (err.type === 'peer-unavailable' || err.type === 'network' || err.type === 'server-error')) {
+      actualizarUIEstadoJugador('ESPERANDO');
+      reintentoTimer = setTimeout(() => {
+        if (!conectadoOK && document.getElementById('viewPlayerGame').classList.contains('hidden')) {
+          conectarJugador(roomId);
+        }
+      }, 5000);
+    }
+  });
+}
+
+function accionBotonJugador() {
+  if (estadoActualJugador === 'ESPERANDO') {
+    conectarJugador(playerRoomId);
+    return;
+  }
+  if (estadoActualJugador === 'FINALIZADA') return;
+
+  const saved = JSON.parse(localStorage.getItem(storageKey(playerRoomId, 'bolitas')) || '[]');
+  actualizarTableroJugador(saved);
+  mostrarVista('viewPlayerGame');
+}
     }
 
     // =========================================================================
