@@ -28,7 +28,7 @@
       padding: 16px;
       min-height: 100vh;
     }
-    .container { width: 100%; max-width: 520px; }
+    .container { width: 100%; max-width: 540px; }
     .card {
       background: var(--card);
       border-radius: 14px;
@@ -66,18 +66,18 @@
     .btn-blue { background: var(--blue); color: #fff; }
     .btn-red { background: var(--red); color: #fff; }
     .btn-ghost { background: #334155; color: #fff; }
-    input[type="text"] {
+    input[type="text"], select {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-radius: 8px;
       border: 1px solid #475569;
       background: #0f172a;
       color: #fff;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       margin-top: 5px;
     }
     .row { display: flex; gap: 8px; }
-    .row > button { flex: 1; }
+    .row > button, .row > div { flex: 1; }
     .hidden { display: none; }
     .pill {
       display: inline-block;
@@ -134,7 +134,7 @@
       border: 1px solid #334155;
       border-radius: 10px;
       padding: 12px;
-      margin-top: 12px;
+      margin-top: 10px;
       font-size: 0.85rem;
       line-height: 1.45;
     }
@@ -159,7 +159,7 @@
     <!-- PANTALLA 1: INICIO -->
     <div id="viewHome" class="card">
       <p style="margin-top:0;">Elige cómo quieres entrar:</p>
-      <button class="btn-primary" onclick="iniciarComoHost()">👑 Crear nueva sala (Anfitrión)</button>
+      <button class="btn-primary" onclick="solicitarAccesoHost()">👑 Crear nueva sala (Anfitrión)</button>
       <hr style="border-color:#334155; margin: 16px 0;" />
       <label class="small">O pega el código de sala si eres jugador:</label>
       <input type="text" id="inputRoomManual" placeholder="Ej: BR75-20261221-A9F2" />
@@ -182,6 +182,46 @@
       <p class="small" style="margin-top:10px;">
         Jugadores conectados: <strong id="hostPlayerCount" style="color:#fff;">0</strong>
       </p>
+
+      <div id="hostControlsExtra" style="margin-top:8px;padding-top:10px;border-top:1px solid #334155;">
+        <div class="row">
+          <div>
+            <label class="small">Modalidad</label>
+            <select id="hostModalidad" onchange="sincronizarConfigHost()">
+              <option value="LINEA">Línea</option>
+              <option value="ESQUINAS">4 Esquinas</option>
+              <option value="LLENO">Cartón Lleno</option>
+            </select>
+          </div>
+          <div>
+            <label class="small">Modo de fichas</label>
+            <select id="hostModo" onchange="sincronizarConfigHost()">
+              <option value="NUMEROS">Números (1-75)</option>
+              <option value="ANIMALES">Animales / Objetos</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:8px;">
+          <div>
+            <label class="small">Pozo acumulado</label>
+            <input type="text" id="hostPozo" value="$20 / Bs. ref" oninput="sincronizarConfigHost()" />
+          </div>
+          <div>
+            <label class="small">Auto-canto (seg)</label>
+            <input type="text" id="hostAutoSeg" value="5" />
+          </div>
+        </div>
+
+        <button type="button" id="btnAutoCanto" class="btn-ghost" onclick="toggleAutoCanto()">⏱️ Activar canto automático</button>
+
+        <details style="margin-top:8px;">
+          <summary class="small" style="cursor:pointer;">💳 Configurar Pago Móvil de esta sala</summary>
+          <input type="text" id="cfgPmBanco" placeholder="Banco (ej. 0102 - Banco de Venezuela)" oninput="sincronizarConfigHost()" />
+          <input type="text" id="cfgPmTel" placeholder="Teléfono (ej. 0414-0000000)" oninput="sincronizarConfigHost()" />
+          <input type="text" id="cfgPmCedula" placeholder="CI / RIF (ej. V-00000000)" oninput="sincronizarConfigHost()" />
+        </details>
+      </div>
 
       <div id="hostBingoAlert" class="alert-box hidden"></div>
       <div class="ball-display" id="hostCurrentBall">—</div>
@@ -217,6 +257,19 @@
       <div class="small">Bolitas cantadas en esta sala:</div>
       <div id="playerHistory" class="history"></div>
 
+      <div class="pago-box">
+        <div>Modalidad: <strong id="playerModalidadLabel" style="color:var(--gold);">LINEA</strong> · Pozo: <strong id="playerPozoLabel">$20 / Bs. ref</strong></div>
+        <div style="margin-top:6px;display:flex;gap:8px;align-items:center;">
+          <label class="small" for="playerCartonSelect">Cartón:</label>
+          <select id="playerCartonSelect" onchange="cambiarCartonActivo(this.value)" style="flex:1;margin-top:0;">
+            <option value="0">Cartón #1</option>
+            <option value="1">Cartón #2</option>
+            <option value="2">Cartón #3</option>
+          </select>
+          <button type="button" class="btn-ghost" style="width:auto;margin:0;padding:8px 10px;font-size:0.82rem;" onclick="regenerarCartonActivo()">🎲 Nuevo</button>
+        </div>
+      </div>
+
       <div class="bingo-header">
         <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
       </div>
@@ -238,6 +291,15 @@
   </div>
 
   <script>
+    const CLAVE_HOST_DEFAULT = 'ROYAL75';
+    const CATALOGO_FICHAS = [
+      '🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵',
+      '🐔','🐧','🐦','🦆','🦅','🦉','🦇','🐺','🐴','🦄','🐝','🐛','🦋','🐌','🐞',
+      '🐢','🐍','🦎','🐙','🦑','🦐','🦀','🐡','🐠','🐬','🐳','🦈','🐊','🦓','🦒',
+      '🐘','🐪','🦘','🦬','🦔','🐿️','🐾','🌟','🎈','🍕','⚽','🎸','🔑','⏰','🎲',
+      '🚀','🌈','☕','🎁','👑','🔔','🎯','🧩','🏆','💎','🔥','🌙','☀️','🍀','🎵'
+    ];
+
     const params = new URLSearchParams(window.location.search);
     const roomFromUrl = params.get('room');
 
@@ -259,18 +321,23 @@
       return 'O';
     }
 
+    function formatearFichaSala(num, modo) {
+      if (modo === 'ANIMALES') return CATALOGO_FICHAS[(num - 1) % CATALOGO_FICHAS.length];
+      return `${letraBingo(num)}-${num}`;
+    }
+
     function mostrarVista(id) {
       ['viewHome', 'viewHost', 'viewPlayerLobby', 'viewPlayerGame'].forEach(v => {
         document.getElementById(v).classList.toggle('hidden', v !== id);
       });
     }
 
-    function renderizarHistorial(containerId, bolitas) {
+    function renderizarHistorial(containerId, bolitas, modo = 'NUMEROS') {
       const el = document.getElementById(containerId);
       el.innerHTML = '';
       [...bolitas].reverse().forEach(b => {
         const span = document.createElement('span');
-        span.textContent = `${letraBingo(b)}-${b}`;
+        span.textContent = formatearFichaSala(b, modo);
         el.appendChild(span);
       });
     }
@@ -282,19 +349,87 @@
     let hostRoomId = null;
     let estadoSalaHost = 'ACTIVA';
     let bolitasCantadas = [];
+    let autoCantoTimer = null;
     const conexionesActivas = new Map();
+
+    let configSalaHost = {
+      modalidad: 'LINEA',
+      modo: 'NUMEROS',
+      pozo: '$20 / Bs. ref',
+      pagoMovil: { banco: '0102 - Banco de Venezuela', tel: '0414-0000000', cedula: 'V-00000000' }
+    };
+
+    function solicitarAccesoHost() {
+      if (sessionStorage.getItem('br75_host_auth') === 'OK') {
+        iniciarComoHost();
+        return;
+      }
+      const clave = prompt('Ingresa la clave de anfitrión:');
+      if (clave === CLAVE_HOST_DEFAULT) {
+        sessionStorage.setItem('br75_host_auth', 'OK');
+        iniciarComoHost();
+      } else {
+        alert('Clave incorrecta.');
+      }
+    }
+
+    function leerConfigHostUI() {
+      configSalaHost = {
+        modalidad: document.getElementById('hostModalidad')?.value || 'LINEA',
+        modo: document.getElementById('hostModo')?.value || 'NUMEROS',
+        pozo: (document.getElementById('hostPozo')?.value || '').trim() || '—',
+        pagoMovil: {
+          banco: (document.getElementById('cfgPmBanco')?.value || '').trim() || '0102 - Banco de Venezuela',
+          tel: (document.getElementById('cfgPmTel')?.value || '').trim() || '0414-0000000',
+          cedula: (document.getElementById('cfgPmCedula')?.value || '').trim() || 'V-00000000'
+        }
+      };
+      return configSalaHost;
+    }
+
+    function sincronizarConfigHost() {
+      const cfg = leerConfigHostUI();
+      if (!hostRoomId) return;
+      localStorage.setItem(storageKey(hostRoomId, 'config'), JSON.stringify(cfg));
+      renderizarHistorial('hostHistory', bolitasCantadas, cfg.modo);
+      if (bolitasCantadas.length) {
+        const u = bolitasCantadas[bolitasCantadas.length - 1];
+        document.getElementById('hostCurrentBall').textContent = formatearFichaSala(u, cfg.modo);
+      }
+      emitirASala({ tipo: 'CONFIG_SALA', config: cfg });
+    }
+
+    function toggleAutoCanto() {
+      const btn = document.getElementById('btnAutoCanto');
+      if (autoCantoTimer) {
+        clearInterval(autoCantoTimer);
+        autoCantoTimer = null;
+        btn.textContent = '⏱️ Activar canto automático';
+        return;
+      }
+      const seg = Math.max(2, parseInt(document.getElementById('hostAutoSeg')?.value || '5', 10) || 5);
+      btn.textContent = `⏸️ Pausar auto-canto (${seg}s)`;
+      autoCantoTimer = setInterval(() => {
+        if (estadoSalaHost === 'FINALIZADA' || bolitasCantadas.length >= 75) {
+          toggleAutoCanto();
+          return;
+        }
+        cantarBolita();
+      }, seg * 1000);
+    }
 
     function iniciarComoHost() {
       hostRoomId = generarRoomId();
       bolitasCantadas = JSON.parse(localStorage.getItem(storageKey(hostRoomId, 'bolitas')) || '[]');
       estadoSalaHost = 'ACTIVA';
+      const cfg = leerConfigHostUI();
 
       document.getElementById('hostRoomId').textContent = hostRoomId;
       document.getElementById('shareLink').value = `${window.location.origin}${window.location.pathname}?room=${hostRoomId}`;
-      renderizarHistorial('hostHistory', bolitasCantadas);
+      renderizarHistorial('hostHistory', bolitasCantadas, cfg.modo);
       if (bolitasCantadas.length) {
         const u = bolitasCantadas[bolitasCantadas.length - 1];
-        document.getElementById('hostCurrentBall').textContent = `${letraBingo(u)}-${u}`;
+        document.getElementById('hostCurrentBall').textContent = formatearFichaSala(u, cfg.modo);
       }
 
       mostrarVista('viewHost');
@@ -320,7 +455,8 @@
               roomId: hostRoomId,
               estado: estadoSalaHost,
               jugadores: conexionesActivas.size,
-              bolitas: bolitasCantadas
+              bolitas: bolitasCantadas,
+              config: leerConfigHostUI()
             });
           }
         };
@@ -339,7 +475,7 @@
           if (data.tipo === 'CANTAR_BINGO') {
             const alerta = document.getElementById('hostBingoAlert');
             alerta.classList.remove('hidden');
-            alerta.textContent = `🏆 ¡${data.jugador || 'Jugador'} cantó BINGO! (Ref: ${data.ref || 'sin ref'})`;
+            alerta.textContent = `🏆 ¡${data.jugador || 'Jugador'} cantó BINGO! (Cartón #${data.carton || 1}, Ref: ${data.ref || 'sin ref'})`;
           }
         });
 
@@ -362,7 +498,12 @@
     }
 
     function notificarEstadoHost() {
-      emitirASala({ tipo: 'ESTADO_SALA', estado: estadoSalaHost, jugadores: conexionesActivas.size });
+      emitirASala({
+        tipo: 'ESTADO_SALA',
+        estado: estadoSalaHost,
+        jugadores: conexionesActivas.size,
+        config: leerConfigHostUI()
+      });
     }
 
     function actualizarBadgeHost() {
@@ -395,13 +536,16 @@
 
       bolitasCantadas.push(num);
       localStorage.setItem(storageKey(hostRoomId, 'bolitas'), JSON.stringify(bolitasCantadas));
-      document.getElementById('hostCurrentBall').textContent = `${letraBingo(num)}-${num}`;
-      renderizarHistorial('hostHistory', bolitasCantadas);
+      const modo = leerConfigHostUI().modo;
+
+      document.getElementById('hostCurrentBall').textContent = formatearFichaSala(num, modo);
+      renderizarHistorial('hostHistory', bolitasCantadas, modo);
       emitirASala({ tipo: 'NUEVA_BOLITA', bolita: num, bolitas: bolitasCantadas });
     }
 
     function finalizarSala() {
       if (!confirm('¿Seguro que deseas cerrar y finalizar esta sala?')) return;
+      if (autoCantoTimer) toggleAutoCanto();
       estadoSalaHost = 'FINALIZADA';
       actualizarBadgeHost();
       notificarEstadoHost();
@@ -430,6 +574,8 @@
     let estadoActualJugador = 'VERIFICANDO';
     let reintentoTimer = null;
     let respaldoTimer = null;
+    let configSalaJugador = { ...configSalaHost };
+    let cartonIdxJugador = 0;
 
     function entrarManual() {
       const code = document.getElementById('inputRoomManual').value.trim().toUpperCase();
@@ -458,8 +604,28 @@
       hint.textContent = cfg.hint;
     }
 
+    function aplicarConfigJugador(cfg) {
+      if (!cfg) return;
+      configSalaJugador = cfg;
+      localStorage.setItem(storageKey(playerRoomId, 'config'), JSON.stringify(cfg));
+      document.getElementById('playerModalidadLabel').textContent = cfg.modalidad || 'LINEA';
+      document.getElementById('playerPozoLabel').textContent = cfg.pozo || '—';
+      if (cfg.pagoMovil) {
+        document.getElementById('pmBanco').textContent = cfg.pagoMovil.banco || '';
+        document.getElementById('pmTelefono').textContent = cfg.pagoMovil.tel || '';
+        document.getElementById('pmCedula').textContent = cfg.pagoMovil.cedula || '';
+      }
+      const bolitas = JSON.parse(localStorage.getItem(storageKey(playerRoomId, 'bolitas')) || '[]');
+      actualizarTableroJugador(bolitas);
+      renderizarCartonJugador(playerRoomId);
+    }
+
     function conectarJugador(roomId) {
       playerRoomId = roomId;
+      cartonIdxJugador = Math.max(0, Math.min(2, parseInt(localStorage.getItem(storageKey(roomId, 'cartonIdx')) || '0', 10) || 0));
+      const cfgGuardada = JSON.parse(localStorage.getItem(storageKey(roomId, 'config')) || 'null');
+      if (cfgGuardada) configSalaJugador = cfgGuardada;
+
       document.getElementById('playerRoomIdLabel').textContent = roomId;
       document.getElementById('btnContingencia').classList.add('hidden');
       mostrarVista('viewPlayerLobby');
@@ -493,6 +659,7 @@
 
         playerConn.on('data', (data) => {
           if (data.roomId && data.roomId !== playerRoomId) return;
+          if (data.config) aplicarConfigJugador(data.config);
           if (data.tipo === 'ESTADO_INICIAL' || data.tipo === 'ESTADO_SALA') {
             if (Array.isArray(data.bolitas)) {
               localStorage.setItem(storageKey(playerRoomId, 'bolitas'), JSON.stringify(data.bolitas));
@@ -521,20 +688,17 @@
     }
 
     function actualizarTableroJugador(bolitas) {
+      const modo = configSalaJugador.modo || 'NUMEROS';
       if (bolitas.length > 0) {
         const u = bolitas[bolitas.length - 1];
-        document.getElementById('playerCurrentBall').textContent = `${letraBingo(u)}-${u}`;
+        document.getElementById('playerCurrentBall').textContent = formatearFichaSala(u, modo);
       }
-      renderizarHistorial('playerHistory', bolitas);
+      renderizarHistorial('playerHistory', bolitas, modo);
     }
 
-    function obtenerCartonSala(roomId) {
-      const key = storageKey(roomId, 'carton');
-      const saved = localStorage.getItem(key);
-      if (saved) return JSON.parse(saved);
-
+    function crearCartonAleatorio() {
       const rangos = [[1,15],[16,30],[31,45],[46,60],[61,75]];
-      const cols = rangos.map(([min, max], colIdx) => {
+      return rangos.map(([min, max], colIdx) => {
         const pool = [];
         for (let n = min; n <= max; n++) pool.push(n);
         pool.sort(() => Math.random() - 0.5);
@@ -542,13 +706,36 @@
           colIdx === 2 && rowIdx === 2 ? { val: 'FREE', marked: true } : { val: num, marked: false }
         );
       });
-      localStorage.setItem(key, JSON.stringify(cols));
-      return cols;
+    }
+
+    function asegurarCartonesJugador(roomId) {
+      const key = storageKey(roomId, 'cartones3');
+      const saved = localStorage.getItem(key);
+      if (saved) return JSON.parse(saved);
+      const lista = [crearCartonAleatorio(), crearCartonAleatorio(), crearCartonAleatorio()];
+      localStorage.setItem(key, JSON.stringify(lista));
+      return lista;
+    }
+
+    function cambiarCartonActivo(idx) {
+      cartonIdxJugador = Math.max(0, Math.min(2, parseInt(idx, 10) || 0));
+      localStorage.setItem(storageKey(playerRoomId, 'cartonIdx'), String(cartonIdxJugador));
+      renderizarCartonJugador(playerRoomId);
+    }
+
+    function regenerarCartonActivo() {
+      const lista = asegurarCartonesJugador(playerRoomId);
+      lista[cartonIdxJugador] = crearCartonAleatorio();
+      localStorage.setItem(storageKey(playerRoomId, 'cartones3'), JSON.stringify(lista));
+      renderizarCartonJugador(playerRoomId);
     }
 
     function renderizarCartonJugador(roomId) {
       const grid = document.getElementById('playerCard');
-      const cols = obtenerCartonSala(roomId);
+      const lista = asegurarCartonesJugador(roomId);
+      const cols = lista[cartonIdxJugador] || lista[0];
+      const modo = configSalaJugador.modo || 'NUMEROS';
+      document.getElementById('playerCartonSelect').value = String(cartonIdxJugador);
       grid.innerHTML = '';
 
       for (let row = 0; row < 5; row++) {
@@ -556,15 +743,15 @@
           const cell = cols[col][row];
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.textContent = cell.val;
+          btn.textContent = cell.val === 'FREE' ? 'FREE' : formatearFichaSala(cell.val, modo);
           btn.style.marginTop = '0';
           btn.style.padding = '10px 4px';
-          btn.style.fontSize = '0.85rem';
+          btn.style.fontSize = modo === 'ANIMALES' ? '1.1rem' : '0.82rem';
           btn.style.background = cell.marked ? 'var(--green)' : '#0f172a';
           btn.style.color = '#fff';
           btn.onclick = () => {
             cell.marked = !cell.marked;
-            localStorage.setItem(storageKey(roomId, 'carton'), JSON.stringify(cols));
+            localStorage.setItem(storageKey(roomId, 'cartones3'), JSON.stringify(lista));
             renderizarCartonJugador(roomId);
           };
           grid.appendChild(btn);
@@ -576,7 +763,13 @@
       const nombre = localStorage.getItem(storageKey(playerRoomId, 'nombre')) || 'Invitado';
       const ref = (document.getElementById('pmRef').value || '').trim();
       if (playerConn && playerConn.open) {
-        playerConn.send({ tipo: 'CANTAR_BINGO', roomId: playerRoomId, jugador: nombre, ref });
+        playerConn.send({
+          tipo: 'CANTAR_BINGO',
+          roomId: playerRoomId,
+          jugador: nombre,
+          carton: cartonIdxJugador + 1,
+          ref
+        });
         document.getElementById('bingoStatus').textContent = '✅ Aviso de BINGO enviado al anfitrión.';
       } else {
         document.getElementById('bingoStatus').textContent = '⚠️ Sin canal activo; avisa por WhatsApp con tu captura.';
@@ -594,13 +787,9 @@
       const nombre = (document.getElementById('playerName').value || '').trim() || 'Invitado';
       localStorage.setItem(storageKey(playerRoomId, 'nombre'), nombre);
       document.getElementById('playerNameLabel').textContent = nombre;
+      document.getElementById('pmRef').value = localStorage.getItem(storageKey(playerRoomId, 'pmRef')) || '';
 
-      const refGuardada = localStorage.getItem(storageKey(playerRoomId, 'pmRef')) || '';
-      document.getElementById('pmRef').value = refGuardada;
-
-      const saved = JSON.parse(localStorage.getItem(storageKey(playerRoomId, 'bolitas')) || '[]');
-      actualizarTableroJugador(saved);
-      renderizarCartonJugador(playerRoomId);
+      aplicarConfigJugador(configSalaJugador);
       mostrarVista('viewPlayerGame');
     }
 
