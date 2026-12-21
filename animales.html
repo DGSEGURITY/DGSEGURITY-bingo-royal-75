@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bingo Royal 75 — Salas Aisladas</title>
-  <!-- PeerJS desde CDN -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
@@ -26,42 +25,39 @@
       color: var(--text);
       display: flex;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
       min-height: 100vh;
     }
-    .container {
-      width: 100%;
-      max-width: 520px;
-    }
+    .container { width: 100%; max-width: 520px; }
     .card {
       background: var(--card);
       border-radius: 14px;
-      padding: 20px;
+      padding: 16px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.35);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    h1 { margin: 0 0 6px; font-size: 1.5rem; color: var(--gold); text-align: center; }
-    .subtitle { margin: 0 0 16px; font-size: 0.9rem; color: var(--muted); text-align: center; }
+    h1 { margin: 0 0 4px; font-size: 1.45rem; color: var(--gold); text-align: center; }
+    .subtitle { margin: 0 0 14px; font-size: 0.88rem; color: var(--muted); text-align: center; }
     .badge {
       display: block;
       text-align: center;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.95rem;
-      margin-bottom: 14px;
+      font-size: 0.92rem;
+      margin-bottom: 12px;
       background: #334155;
       color: #fff;
     }
     button {
       width: 100%;
-      padding: 12px 16px;
+      padding: 11px 14px;
       border: none;
       border-radius: 10px;
-      font-size: 1rem;
+      font-size: 0.96rem;
       font-weight: 700;
       cursor: pointer;
-      margin-top: 8px;
+      margin-top: 7px;
       transition: opacity 0.2s;
     }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -78,7 +74,7 @@
       background: #0f172a;
       color: #fff;
       font-size: 0.95rem;
-      margin-top: 6px;
+      margin-top: 5px;
     }
     .row { display: flex; gap: 8px; }
     .row > button { flex: 1; }
@@ -86,35 +82,71 @@
     .pill {
       display: inline-block;
       background: #0f172a;
-      padding: 6px 12px;
+      padding: 5px 12px;
       border-radius: 999px;
       font-family: monospace;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       color: var(--gold);
-      margin-top: 6px;
+      margin-top: 4px;
     }
     .ball-display {
       text-align: center;
-      font-size: 2.8rem;
+      font-size: 2.3rem;
       font-weight: 900;
       color: var(--gold);
       background: #0f172a;
-      border-radius: 14px;
-      padding: 16px;
-      margin: 12px 0;
+      border-radius: 12px;
+      padding: 12px;
+      margin: 10px 0;
     }
     .history {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 10px;
+      margin-top: 8px;
+      max-height: 92px;
+      overflow-y: auto;
     }
     .history span {
       background: #334155;
       padding: 4px 8px;
       border-radius: 6px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
+    }
+    .bingo-header {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+      text-align: center;
+      font-weight: 900;
+      color: var(--gold);
+    }
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .pago-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+    .alert-box {
+      background: #78350f;
+      border: 1px solid var(--gold);
+      color: #fef3c7;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
     }
     .small { font-size: 0.82rem; color: var(--muted); }
   </style>
@@ -134,23 +166,24 @@
       <button class="btn-ghost" onclick="entrarManual()">🎮 Ir a la sala</button>
     </div>
 
-    <!-- PANTALLA 2: PANEL DEL ANFITRIÓN (HOST) -->
+    <!-- PANTALLA 2: HOST -->
     <div id="viewHost" class="card hidden">
       <div id="hostBadge" class="badge" style="background: var(--green);">🟢 Sala ACTIVA (Lobby)</div>
       <div>
         <span class="small">Código único de esta sala:</span><br />
         <span id="hostRoomId" class="pill">—</span>
       </div>
-      <div style="margin-top:10px;">
-        <span class="small">Enlace para compartir a los jugadores:</span>
+      <div style="margin-top:8px;">
+        <span class="small">Enlace para compartir:</span>
         <input type="text" id="shareLink" readonly />
         <button class="btn-ghost" onclick="copiarEnlace()">📋 Copiar enlace de invitación</button>
       </div>
 
-      <p class="small" style="margin-top:12px;">
+      <p class="small" style="margin-top:10px;">
         Jugadores conectados: <strong id="hostPlayerCount" style="color:#fff;">0</strong>
       </p>
 
+      <div id="hostBingoAlert" class="alert-box hidden"></div>
       <div class="ball-display" id="hostCurrentBall">—</div>
 
       <div class="row">
@@ -159,11 +192,11 @@
       </div>
       <button class="btn-red" onclick="finalizarSala()">🛑 Finalizar y cerrar sala</button>
 
-      <div class="small" style="margin-top:12px;">Historial de bolitas:</div>
+      <div class="small" style="margin-top:10px;">Historial de bolitas:</div>
       <div id="hostHistory" class="history"></div>
     </div>
 
-    <!-- PANTALLA 3: LOBBY / ESPERA DEL JUGADOR -->
+    <!-- PANTALLA 3: LOBBY JUGADOR -->
     <div id="viewPlayerLobby" class="card hidden">
       <div id="estadoSalaBadge" class="badge">⏳ Verificando estado de la sala...</div>
       <p class="small" style="text-align:center;">Sala: <strong id="playerRoomIdLabel" style="color:var(--gold);">—</strong></p>
@@ -171,26 +204,40 @@
       <input type="text" id="playerName" placeholder="Ej: Carlos, María..." />
       <button id="btnEntrarSala" class="btn-green" disabled onclick="accionBotonJugador()">Verificando...</button>
       <button id="btnContingencia" class="btn-ghost hidden" onclick="forzarEntradaJugador()">⚡ Entrar de todas formas (modo respaldo)</button>
-      <p id="lobbyHint" class="small" style="text-align:center; margin-top:10px;"></p>
+      <p id="lobbyHint" class="small" style="text-align:center; margin-top:8px;"></p>
     </div>
 
-    <!-- PANTALLA 4: JUEGO DEL JUGADOR -->
+    <!-- PANTALLA 4: JUEGO JUGADOR -->
     <div id="viewPlayerGame" class="card hidden">
       <div id="playerGameBadge" class="badge" style="background: var(--blue);">🔵 Conectado a la sala</div>
-      <p class="small" style="text-align:center; margin-top:-6px;">
+      <p class="small" style="text-align:center; margin:-4px 0 6px;">
         Jugador: <strong id="playerNameLabel" style="color:#fff;">Invitado</strong>
       </p>
       <div class="ball-display" id="playerCurrentBall">—</div>
       <div class="small">Bolitas cantadas en esta sala:</div>
       <div id="playerHistory" class="history"></div>
-      <button class="btn-ghost" style="margin-top:14px;" onclick="salirSala()">Salir</button>
+
+      <div class="bingo-header">
+        <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
+      </div>
+      <div id="playerCard" class="bingo-grid"></div>
+
+      <button class="btn-primary" style="margin-top:12px;" onclick="cantarBingoJugador()">🏆 ¡CANTAR BINGO!</button>
+      <p id="bingoStatus" class="small" style="text-align:center; margin-top:6px;"></p>
+
+      <div class="pago-box">
+        <strong style="color:var(--gold);">💳 Datos de Pago Móvil (valida tu cartón)</strong><br />
+        Banco: <span id="pmBanco">0102 - Banco de Venezuela</span><br />
+        Teléfono: <span id="pmTelefono">0414-0000000</span> · CI/RIF: <span id="pmCedula">V-00000000</span><br />
+        Referencia enviada: <input type="text" id="pmRef" placeholder="Últimos 4-6 dígitos de referencia" />
+        <button class="btn-ghost" onclick="guardarReferenciaPago()">Guardar referencia</button>
+      </div>
+
+      <button class="btn-ghost" style="margin-top:12px;" onclick="salirSala()">Salir</button>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // UTILIDADES Y AISLAMIENTO POR SALA
-    // =========================================================================
     const params = new URLSearchParams(window.location.search);
     const roomFromUrl = params.get('room');
 
@@ -229,7 +276,7 @@
     }
 
     // =========================================================================
-    // MODO ANFITRIÓN (HOST)
+    // HOST
     // =========================================================================
     let hostPeer = null;
     let hostRoomId = null;
@@ -243,8 +290,12 @@
       estadoSalaHost = 'ACTIVA';
 
       document.getElementById('hostRoomId').textContent = hostRoomId;
-      const url = `${window.location.origin}${window.location.pathname}?room=${hostRoomId}`;
-      document.getElementById('shareLink').value = url;
+      document.getElementById('shareLink').value = `${window.location.origin}${window.location.pathname}?room=${hostRoomId}`;
+      renderizarHistorial('hostHistory', bolitasCantadas);
+      if (bolitasCantadas.length) {
+        const u = bolitasCantadas[bolitasCantadas.length - 1];
+        document.getElementById('hostCurrentBall').textContent = `${letraBingo(u)}-${u}`;
+      }
 
       mostrarVista('viewHost');
       actualizarBadgeHost();
@@ -252,13 +303,8 @@
       const hostPeerId = `${hostRoomId}-HOST`;
       hostPeer = new Peer(hostPeerId);
 
-      hostPeer.on('open', () => {
-        console.log('Host activo:', hostPeerId);
-      });
-
       hostPeer.on('connection', (conn) => {
         const meta = conn.metadata || {};
-
         if (meta.roomId !== hostRoomId) {
           conn.on('open', () => {
             conn.send({ tipo: 'ERROR', mensaje: 'Código de sala inválido.' });
@@ -288,8 +334,12 @@
         });
 
         conn.on('data', (data) => {
-          if (data && data.tipo === 'SOLICITAR_ESTADO') {
-            enviarEstadoInicial();
+          if (!data || data.roomId !== hostRoomId) return;
+          if (data.tipo === 'SOLICITAR_ESTADO') enviarEstadoInicial();
+          if (data.tipo === 'CANTAR_BINGO') {
+            const alerta = document.getElementById('hostBingoAlert');
+            alerta.classList.remove('hidden');
+            alerta.textContent = `🏆 ¡${data.jugador || 'Jugador'} cantó BINGO! (Ref: ${data.ref || 'sin ref'})`;
           }
         });
 
@@ -307,18 +357,12 @@
 
     function emitirASala(payload) {
       for (const conn of conexionesActivas.values()) {
-        if (conn.open) {
-          conn.send({ ...payload, roomId: hostRoomId });
-        }
+        if (conn.open) conn.send({ ...payload, roomId: hostRoomId });
       }
     }
 
     function notificarEstadoHost() {
-      emitirASala({
-        tipo: 'ESTADO_SALA',
-        estado: estadoSalaHost,
-        jugadores: conexionesActivas.size
-      });
+      emitirASala({ tipo: 'ESTADO_SALA', estado: estadoSalaHost, jugadores: conexionesActivas.size });
     }
 
     function actualizarBadgeHost() {
@@ -343,25 +387,16 @@
 
     function cantarBolita() {
       if (estadoSalaHost === 'FINALIZADA') return;
-      if (bolitasCantadas.length >= 75) {
-        alert('Ya se cantaron las 75 bolitas.');
-        return;
-      }
-      if (estadoSalaHost === 'ACTIVA') {
-        cambiarEstadoHost('EN_JUEGO');
-      }
+      if (bolitasCantadas.length >= 75) return alert('Ya se cantaron las 75 bolitas.');
+      if (estadoSalaHost === 'ACTIVA') cambiarEstadoHost('EN_JUEGO');
 
       let num;
-      do {
-        num = Math.floor(Math.random() * 75) + 1;
-      } while (bolitasCantadas.includes(num));
+      do { num = Math.floor(Math.random() * 75) + 1; } while (bolitasCantadas.includes(num));
 
       bolitasCantadas.push(num);
       localStorage.setItem(storageKey(hostRoomId, 'bolitas'), JSON.stringify(bolitasCantadas));
-
       document.getElementById('hostCurrentBall').textContent = `${letraBingo(num)}-${num}`;
       renderizarHistorial('hostHistory', bolitasCantadas);
-
       emitirASala({ tipo: 'NUEVA_BOLITA', bolita: num, bolitas: bolitasCantadas });
     }
 
@@ -370,11 +405,8 @@
       estadoSalaHost = 'FINALIZADA';
       actualizarBadgeHost();
       notificarEstadoHost();
-
       setTimeout(() => {
-        for (const conn of conexionesActivas.values()) {
-          conn.close();
-        }
+        conexionesActivas.forEach(c => c.close());
         conexionesActivas.clear();
         if (hostPeer) hostPeer.destroy();
         document.getElementById('btnCantar').disabled = true;
@@ -390,7 +422,7 @@
     }
 
     // =========================================================================
-    // MODO JUGADOR (CLIENT)
+    // JUGADOR
     // =========================================================================
     let playerPeer = null;
     let playerConn = null;
@@ -433,17 +465,13 @@
       mostrarVista('viewPlayerLobby');
       actualizarUIEstadoJugador('VERIFICANDO');
 
-      if (reintentoTimer) clearTimeout(reintentoTimer);
-      if (respaldoTimer) clearTimeout(respaldoTimer);
-      if (playerPeer) {
-        playerPeer.destroy();
-        playerPeer = null;
-      }
+      clearTimeout(reintentoTimer);
+      clearTimeout(respaldoTimer);
+      if (playerPeer) { playerPeer.destroy(); playerPeer = null; }
 
       let conectadoOK = false;
       playerPeer = new Peer();
 
-      // Si en 4 segundos sigue verificando (por red/firewall), habilita respaldo manual
       respaldoTimer = setTimeout(() => {
         if (estadoActualJugador === 'VERIFICANDO') {
           document.getElementById('btnContingencia').classList.remove('hidden');
@@ -451,21 +479,12 @@
       }, 4000);
 
       playerPeer.on('open', () => {
-        playerConn = playerPeer.connect(`${roomId}-HOST`, {
-          metadata: { roomId },
-          reliable: true
-        });
+        playerConn = playerPeer.connect(`${roomId}-HOST`, { metadata: { roomId }, reliable: true });
 
         playerConn.on('open', () => {
           conectadoOK = true;
-          if (reintentoTimer) {
-            clearTimeout(reintentoTimer);
-            reintentoTimer = null;
-          }
-          if (respaldoTimer) {
-            clearTimeout(respaldoTimer);
-            respaldoTimer = null;
-          }
+          clearTimeout(reintentoTimer);
+          clearTimeout(respaldoTimer);
           if (estadoActualJugador === 'VERIFICANDO' || estadoActualJugador === 'ESPERANDO') {
             actualizarUIEstadoJugador('ACTIVA', '· Conectando...');
           }
@@ -474,7 +493,6 @@
 
         playerConn.on('data', (data) => {
           if (data.roomId && data.roomId !== playerRoomId) return;
-
           if (data.tipo === 'ESTADO_INICIAL' || data.tipo === 'ESTADO_SALA') {
             if (Array.isArray(data.bolitas)) {
               localStorage.setItem(storageKey(playerRoomId, 'bolitas'), JSON.stringify(data.bolitas));
@@ -483,7 +501,6 @@
             const total = typeof data.jugadores === 'number' ? `· ${data.jugadores} conectado(s)` : '';
             actualizarUIEstadoJugador(data.estado || 'ACTIVA', total);
           }
-
           if (data.tipo === 'NUEVA_BOLITA') {
             localStorage.setItem(storageKey(playerRoomId, 'bolitas'), JSON.stringify(data.bolitas || []));
             actualizarTableroJugador(data.bolitas || []);
@@ -505,10 +522,72 @@
 
     function actualizarTableroJugador(bolitas) {
       if (bolitas.length > 0) {
-        const ultima = bolitas[bolitas.length - 1];
-        document.getElementById('playerCurrentBall').textContent = `${letraBingo(ultima)}-${ultima}`;
+        const u = bolitas[bolitas.length - 1];
+        document.getElementById('playerCurrentBall').textContent = `${letraBingo(u)}-${u}`;
       }
       renderizarHistorial('playerHistory', bolitas);
+    }
+
+    function obtenerCartonSala(roomId) {
+      const key = storageKey(roomId, 'carton');
+      const saved = localStorage.getItem(key);
+      if (saved) return JSON.parse(saved);
+
+      const rangos = [[1,15],[16,30],[31,45],[46,60],[61,75]];
+      const cols = rangos.map(([min, max], colIdx) => {
+        const pool = [];
+        for (let n = min; n <= max; n++) pool.push(n);
+        pool.sort(() => Math.random() - 0.5);
+        return pool.slice(0, 5).map((num, rowIdx) =>
+          colIdx === 2 && rowIdx === 2 ? { val: 'FREE', marked: true } : { val: num, marked: false }
+        );
+      });
+      localStorage.setItem(key, JSON.stringify(cols));
+      return cols;
+    }
+
+    function renderizarCartonJugador(roomId) {
+      const grid = document.getElementById('playerCard');
+      const cols = obtenerCartonSala(roomId);
+      grid.innerHTML = '';
+
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 5; col++) {
+          const cell = cols[col][row];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = cell.val;
+          btn.style.marginTop = '0';
+          btn.style.padding = '10px 4px';
+          btn.style.fontSize = '0.85rem';
+          btn.style.background = cell.marked ? 'var(--green)' : '#0f172a';
+          btn.style.color = '#fff';
+          btn.onclick = () => {
+            cell.marked = !cell.marked;
+            localStorage.setItem(storageKey(roomId, 'carton'), JSON.stringify(cols));
+            renderizarCartonJugador(roomId);
+          };
+          grid.appendChild(btn);
+        }
+      }
+    }
+
+    function cantarBingoJugador() {
+      const nombre = localStorage.getItem(storageKey(playerRoomId, 'nombre')) || 'Invitado';
+      const ref = (document.getElementById('pmRef').value || '').trim();
+      if (playerConn && playerConn.open) {
+        playerConn.send({ tipo: 'CANTAR_BINGO', roomId: playerRoomId, jugador: nombre, ref });
+        document.getElementById('bingoStatus').textContent = '✅ Aviso de BINGO enviado al anfitrión.';
+      } else {
+        document.getElementById('bingoStatus').textContent = '⚠️ Sin canal activo; avisa por WhatsApp con tu captura.';
+      }
+    }
+
+    function guardarReferenciaPago() {
+      const ref = (document.getElementById('pmRef').value || '').trim();
+      if (!ref) return alert('Ingresa una referencia de Pago Móvil.');
+      localStorage.setItem(storageKey(playerRoomId, 'pmRef'), ref);
+      alert('Referencia guardada para esta sala.');
     }
 
     function abrirVistaJuegoJugador() {
@@ -516,34 +595,30 @@
       localStorage.setItem(storageKey(playerRoomId, 'nombre'), nombre);
       document.getElementById('playerNameLabel').textContent = nombre;
 
+      const refGuardada = localStorage.getItem(storageKey(playerRoomId, 'pmRef')) || '';
+      document.getElementById('pmRef').value = refGuardada;
+
       const saved = JSON.parse(localStorage.getItem(storageKey(playerRoomId, 'bolitas')) || '[]');
       actualizarTableroJugador(saved);
+      renderizarCartonJugador(playerRoomId);
       mostrarVista('viewPlayerGame');
     }
 
     function accionBotonJugador() {
-      if (estadoActualJugador === 'ESPERANDO') {
-        conectarJugador(playerRoomId);
-        return;
-      }
+      if (estadoActualJugador === 'ESPERANDO') { conectarJugador(playerRoomId); return; }
       if (estadoActualJugador === 'FINALIZADA') return;
       abrirVistaJuegoJugador();
     }
 
-    function forzarEntradaJugador() {
-      abrirVistaJuegoJugador();
-    }
+    function forzarEntradaJugador() { abrirVistaJuegoJugador(); }
 
     function salirSala() {
-      if (reintentoTimer) clearTimeout(reintentoTimer);
-      if (respaldoTimer) clearTimeout(respaldoTimer);
+      clearTimeout(reintentoTimer);
+      clearTimeout(respaldoTimer);
       if (playerPeer) playerPeer.destroy();
       window.location.href = window.location.pathname;
     }
 
-    // =========================================================================
-    // ARRANQUE AUTOMÁTICO SEGÚN URL
-    // =========================================================================
     if (roomFromUrl) {
       conectarJugador(roomFromUrl.trim().toUpperCase());
     } else {
