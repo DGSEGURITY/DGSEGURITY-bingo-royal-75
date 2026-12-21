@@ -124,7 +124,7 @@
     <h1>🎉 Bingo Royal 75</h1>
     <p class="subtitle">Salas privadas aisladas · Sin descargas</p>
 
-    <!-- PANTALLA 1: INICIO (cuando no hay ?room= en la URL) -->
+    <!-- PANTALLA 1: INICIO -->
     <div id="viewHome" class="card">
       <p style="margin-top:0;">Elige cómo quieres entrar:</p>
       <button class="btn-primary" onclick="iniciarComoHost()">👑 Crear nueva sala (Anfitrión)</button>
@@ -170,12 +170,16 @@
       <label class="small">Tu nombre para entrar:</label>
       <input type="text" id="playerName" placeholder="Ej: Carlos, María..." />
       <button id="btnEntrarSala" class="btn-green" disabled onclick="accionBotonJugador()">Verificando...</button>
+      <button id="btnContingencia" class="btn-ghost hidden" onclick="forzarEntradaJugador()">⚡ Entrar de todas formas (modo respaldo)</button>
       <p id="lobbyHint" class="small" style="text-align:center; margin-top:10px;"></p>
     </div>
 
     <!-- PANTALLA 4: JUEGO DEL JUGADOR -->
     <div id="viewPlayerGame" class="card hidden">
       <div id="playerGameBadge" class="badge" style="background: var(--blue);">🔵 Conectado a la sala</div>
+      <p class="small" style="text-align:center; margin-top:-6px;">
+        Jugador: <strong id="playerNameLabel" style="color:#fff;">Invitado</strong>
+      </p>
       <div class="ball-display" id="playerCurrentBall">—</div>
       <div class="small">Bolitas cantadas en esta sala:</div>
       <div id="playerHistory" class="history"></div>
@@ -229,9 +233,9 @@
     // =========================================================================
     let hostPeer = null;
     let hostRoomId = null;
-    let estadoSalaHost = 'ACTIVA'; // ACTIVA | EN_JUEGO | FINALIZADA
+    let estadoSalaHost = 'ACTIVA';
     let bolitasCantadas = [];
-    const conexionesActivas = new Map(); // Aislado a ESTA sala
+    const conexionesActivas = new Map();
 
     function iniciarComoHost() {
       hostRoomId = generarRoomId();
@@ -255,7 +259,6 @@
       hostPeer.on('connection', (conn) => {
         const meta = conn.metadata || {};
 
-        // 1. Validación estricta de roomId en el handshake
         if (meta.roomId !== hostRoomId) {
           conn.on('open', () => {
             conn.send({ tipo: 'ERROR', mensaje: 'Código de sala inválido.' });
@@ -264,21 +267,30 @@
           return;
         }
 
+        const enviarEstadoInicial = () => {
+          if (conn.open) {
+            conn.send({
+              tipo: 'ESTADO_INICIAL',
+              roomId: hostRoomId,
+              estado: estadoSalaHost,
+              jugadores: conexionesActivas.size,
+              bolitas: bolitasCantadas
+            });
+          }
+        };
+
         conn.on('open', () => {
           conexionesActivas.set(conn.peer, conn);
           document.getElementById('hostPlayerCount').textContent = conexionesActivas.size;
-
-          // Enviar estado actual y bolitas solo a este jugador
-          conn.send({
-            tipo: 'ESTADO_INICIAL',
-            roomId: hostRoomId,
-            estado: estadoSalaHost,
-            jugadores: conexionesActivas.size,
-            bolitas: bolitasCantadas
-          });
-
-          // Notificar a todos el nuevo conteo
+          enviarEstadoInicial();
+          setTimeout(enviarEstadoInicial, 600);
           notificarEstadoHost();
+        });
+
+        conn.on('data', (data) => {
+          if (data && data.tipo === 'SOLICITAR_ESTADO') {
+            enviarEstadoInicial();
+          }
         });
 
         conn.on('close', () => {
@@ -385,6 +397,7 @@
     let playerRoomId = null;
     let estadoActualJugador = 'VERIFICANDO';
     let reintentoTimer = null;
+    let respaldoTimer = null;
 
     function entrarManual() {
       const code = document.getElementById('inputRoomManual').value.trim().toUpperCase();
@@ -399,7 +412,7 @@
       const hint = document.getElementById('lobbyHint');
 
       const cfg = {
-        VERIFICANDO: { texto: '⏳ Verificando estado de la sala...', color: '#475569', btnTexto: 'Verificando...', habilitado: false, hint: '' },
+        VERIFICANDO: { texto: '⏳ Verificando estado de la sala...', color: '#475569', btnTexto: 'Verificando...', habilitado: false, hint: 'Esperando respuesta del anfitrión...' },
         ESPERANDO:   { texto: '🟡 Sala cerrada o esperando al anfitrión', color: 'var(--yellow)', btnTexto: 'Reintentar ahora', habilitado: true, hint: 'Reintentando automáticamente cada 5 segundos...' },
         ACTIVA:      { texto: `🟢 Sala ACTIVA ${extra}`, color: 'var(--green)', btnTexto: 'Entrar a la sala', habilitado: true, hint: 'El anfitrión está listo. ¡Ya puedes entrar!' },
         EN_JUEGO:    { texto: `🔵 Partida en curso ${extra}`, color: 'var(--blue)', btnTexto: 'Entrar a ver la partida', habilitado: true, hint: 'La ronda ya comenzó.' },
@@ -413,120 +426,119 @@
       hint.textContent = cfg.hint;
     }
 
-// --- EN HOST (dentro de hostPeer.on('connection', (conn) => { ... })) ---
-conn.on('open', () => {
-  conexionesActivas.set(conn.peer, conn);
-  document.getElementById('hostPlayerCount').textContent = conexionesActivas.size;
+    function conectarJugador(roomId) {
+      playerRoomId = roomId;
+      document.getElementById('playerRoomIdLabel').textContent = roomId;
+      document.getElementById('btnContingencia').classList.add('hidden');
+      mostrarVista('viewPlayerLobby');
+      actualizarUIEstadoJugador('VERIFICANDO');
 
-  const enviarEstado = () => {
-    if (conn.open) {
-      conn.send({
-        tipo: 'ESTADO_INICIAL',
-        roomId: hostRoomId,
-        estado: estadoSalaHost,
-        jugadores: conexionesActivas.size,
-        bolitas: bolitasCantadas
+      if (reintentoTimer) clearTimeout(reintentoTimer);
+      if (respaldoTimer) clearTimeout(respaldoTimer);
+      if (playerPeer) {
+        playerPeer.destroy();
+        playerPeer = null;
+      }
+
+      let conectadoOK = false;
+      playerPeer = new Peer();
+
+      // Si en 4 segundos sigue verificando (por red/firewall), habilita respaldo manual
+      respaldoTimer = setTimeout(() => {
+        if (estadoActualJugador === 'VERIFICANDO') {
+          document.getElementById('btnContingencia').classList.remove('hidden');
+        }
+      }, 4000);
+
+      playerPeer.on('open', () => {
+        playerConn = playerPeer.connect(`${roomId}-HOST`, {
+          metadata: { roomId },
+          reliable: true
+        });
+
+        playerConn.on('open', () => {
+          conectadoOK = true;
+          if (reintentoTimer) {
+            clearTimeout(reintentoTimer);
+            reintentoTimer = null;
+          }
+          if (respaldoTimer) {
+            clearTimeout(respaldoTimer);
+            respaldoTimer = null;
+          }
+          if (estadoActualJugador === 'VERIFICANDO' || estadoActualJugador === 'ESPERANDO') {
+            actualizarUIEstadoJugador('ACTIVA', '· Conectando...');
+          }
+          playerConn.send({ tipo: 'SOLICITAR_ESTADO', roomId });
+        });
+
+        playerConn.on('data', (data) => {
+          if (data.roomId && data.roomId !== playerRoomId) return;
+
+          if (data.tipo === 'ESTADO_INICIAL' || data.tipo === 'ESTADO_SALA') {
+            if (Array.isArray(data.bolitas)) {
+              localStorage.setItem(storageKey(playerRoomId, 'bolitas'), JSON.stringify(data.bolitas));
+              actualizarTableroJugador(data.bolitas);
+            }
+            const total = typeof data.jugadores === 'number' ? `· ${data.jugadores} conectado(s)` : '';
+            actualizarUIEstadoJugador(data.estado || 'ACTIVA', total);
+          }
+
+          if (data.tipo === 'NUEVA_BOLITA') {
+            localStorage.setItem(storageKey(playerRoomId, 'bolitas'), JSON.stringify(data.bolitas || []));
+            actualizarTableroJugador(data.bolitas || []);
+          }
+        });
+      });
+
+      playerPeer.on('error', (err) => {
+        if (!conectadoOK && ['peer-unavailable', 'network', 'server-error'].includes(err.type)) {
+          actualizarUIEstadoJugador('ESPERANDO');
+          reintentoTimer = setTimeout(() => {
+            if (!conectadoOK && document.getElementById('viewPlayerGame').classList.contains('hidden')) {
+              conectarJugador(roomId);
+            }
+          }, 5000);
+        }
       });
     }
-  };
 
-  enviarEstado();
-  setTimeout(enviarEstado, 600); // Refuerzo por si el cliente aún adjuntaba listeners
-  notificarEstadoHost();
-});
-
-conn.on('data', (data) => {
-  if (data && data.tipo === 'SOLICITAR_ESTADO' && conn.open) {
-    conn.send({
-      tipo: 'ESTADO_SALA',
-      roomId: hostRoomId,
-      estado: estadoSalaHost,
-      jugadores: conexionesActivas.size,
-      bolitas: bolitasCantadas
-    });
-  }
-});
-
-// --- EN JUGADOR ---
-function conectarJugador(roomId) {
-  playerRoomId = roomId;
-  document.getElementById('playerRoomIdLabel').textContent = roomId;
-  mostrarVista('viewPlayerLobby');
-  actualizarUIEstadoJugador('VERIFICANDO');
-
-  if (reintentoTimer) {
-    clearTimeout(reintentoTimer);
-    reintentoTimer = null;
-  }
-  if (playerPeer) {
-    playerPeer.destroy();
-    playerPeer = null;
-  }
-
-  let conectadoOK = false;
-  playerPeer = new Peer();
-
-  playerPeer.on('open', () => {
-    playerConn = playerPeer.connect(`${roomId}-HOST`, {
-      metadata: { roomId },
-      reliable: true
-    });
-
-    playerConn.on('open', () => {
-      conectadoOK = true;
-      if (reintentoTimer) {
-        clearTimeout(reintentoTimer);
-        reintentoTimer = null;
+    function actualizarTableroJugador(bolitas) {
+      if (bolitas.length > 0) {
+        const ultima = bolitas[bolitas.length - 1];
+        document.getElementById('playerCurrentBall').textContent = `${letraBingo(ultima)}-${ultima}`;
       }
-      // Si el host ya estaba activo, habilita el botón de inmediato y pide sincronía
-      if (estadoActualJugador === 'VERIFICANDO' || estadoActualJugador === 'ESPERANDO') {
-        actualizarUIEstadoJugador('ACTIVA', '· Conectando...');
-      }
-      playerConn.send({ tipo: 'SOLICITAR_ESTADO', roomId });
-    });
-
-    playerConn.on('data', (data) => {
-      if (data.roomId && data.roomId !== playerRoomId) return;
-
-      if (data.tipo === 'ESTADO_INICIAL' || data.tipo === 'ESTADO_SALA') {
-        if (Array.isArray(data.bolitas)) {
-          localStorage.setItem(storageKey(playerRoomId, 'bolitas'), JSON.stringify(data.bolitas));
-          actualizarTableroJugador(data.bolitas);
-        }
-        const total = typeof data.jugadores === 'number' ? `· ${data.jugadores} conectado(s)` : '';
-        actualizarUIEstadoJugador(data.estado || 'ACTIVA', total);
-      }
-
-      if (data.tipo === 'NUEVA_BOLITA') {
-        localStorage.setItem(storageKey(playerRoomId, 'bolitas'), JSON.stringify(data.bolitas || []));
-        actualizarTableroJugador(data.bolitas || []);
-      }
-    });
-  });
-
-  playerPeer.on('error', (err) => {
-    if (!conectadoOK && (err.type === 'peer-unavailable' || err.type === 'network' || err.type === 'server-error')) {
-      actualizarUIEstadoJugador('ESPERANDO');
-      reintentoTimer = setTimeout(() => {
-        if (!conectadoOK && document.getElementById('viewPlayerGame').classList.contains('hidden')) {
-          conectarJugador(roomId);
-        }
-      }, 5000);
+      renderizarHistorial('playerHistory', bolitas);
     }
-  });
-}
 
-function accionBotonJugador() {
-  if (estadoActualJugador === 'ESPERANDO') {
-    conectarJugador(playerRoomId);
-    return;
-  }
-  if (estadoActualJugador === 'FINALIZADA') return;
+    function abrirVistaJuegoJugador() {
+      const nombre = (document.getElementById('playerName').value || '').trim() || 'Invitado';
+      localStorage.setItem(storageKey(playerRoomId, 'nombre'), nombre);
+      document.getElementById('playerNameLabel').textContent = nombre;
 
-  const saved = JSON.parse(localStorage.getItem(storageKey(playerRoomId, 'bolitas')) || '[]');
-  actualizarTableroJugador(saved);
-  mostrarVista('viewPlayerGame');
-}
+      const saved = JSON.parse(localStorage.getItem(storageKey(playerRoomId, 'bolitas')) || '[]');
+      actualizarTableroJugador(saved);
+      mostrarVista('viewPlayerGame');
+    }
+
+    function accionBotonJugador() {
+      if (estadoActualJugador === 'ESPERANDO') {
+        conectarJugador(playerRoomId);
+        return;
+      }
+      if (estadoActualJugador === 'FINALIZADA') return;
+      abrirVistaJuegoJugador();
+    }
+
+    function forzarEntradaJugador() {
+      abrirVistaJuegoJugador();
+    }
+
+    function salirSala() {
+      if (reintentoTimer) clearTimeout(reintentoTimer);
+      if (respaldoTimer) clearTimeout(respaldoTimer);
+      if (playerPeer) playerPeer.destroy();
+      window.location.href = window.location.pathname;
     }
 
     // =========================================================================
